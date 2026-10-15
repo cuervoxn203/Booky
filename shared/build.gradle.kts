@@ -46,6 +46,10 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation("org.jsoup:jsoup:1.23.2")
+            implementation("com.russhwolf:multiplatform-settings-no-arg:1.3.0")
+            implementation("io.github.vinceglb:filekit-core:0.16.0")
+            implementation("io.github.vinceglb:filekit-dialogs:0.16.0")
+            implementation("io.github.vinceglb:filekit-dialogs-compose:0.16.0")
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
