@@ -3,7 +3,6 @@ package io.booky
 import com.russhwolf.settings.Settings
 
 class AppSettings(private val settings: Settings = Settings()) {
-
     var libraryFolder: String?
         get() = settings.getStringOrNull(KEY_FOLDER)
         set(value) {

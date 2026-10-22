@@ -1,29 +1,45 @@
 package io.booky
 
+import androidx.compose.ui.text.AnnotatedString
 import io.booky.epub.EpubParser
 import io.booky.model.Book
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.zip.ZipFile
 
-fun readFolder(folder: File): List<File> = folder.walkTopDown()
-    .onFail { file, e -> println("Can't read $file: ${e.message}") }
-    .filter { it.isFile && it.extension.equals("epub", ignoreCase = true) }
-    .toList()
+// Functions for file input and output operations
 
-suspend fun loadLibrary(folder: File): List<Book> = withContext(Dispatchers.IO){
-    readFolder(folder).mapNotNull { file ->
-        runCatching { ZipFile(file.absolutePath).use{ zip ->
-            EpubParser.parseEpub(file.absolutePath, zip) } }
-            .map { Book(file.absolutePath, it.title, it.author) }
-            .getOrNull()
-    }
-}
+object IO {
+    fun readFolder(folder: File): List<File> = folder.walkTopDown()
+        .onFail { file, e -> println("Can't read $file: ${e.message}") }
+        .filter { it.isFile && it.extension.equals("epub", ignoreCase = true) }
+        .toList()
 
-fun getTextChapters(book: Book): String {
-    ZipFile(book.filePath).use { zip->
-        val info = EpubParser.parseEpub(book.filePath, zip)
-        return EpubParser.parseEpubChapters(info, zip)
+    suspend fun loadLibrary(
+        folder: File,
+        onProgress: (done: Int, total: Int) -> Unit = {_, _ -> },
+    ): List<Book> = withContext(Dispatchers.IO){
+        val total = countFolder(folder)
+
+        readFolder(folder).mapIndexedNotNull { index, file ->
+            ensureActive()
+            runCatching { ZipFile(file.absolutePath).use{ zip ->
+                onProgress( index + 1, total)
+                EpubParser.parseEpub(file.absolutePath, zip) } }
+                .map { Book(file.absolutePath, it.title, it.author) }
+                .getOrNull()
+        }
     }
+
+    fun getTextChapters(book: Book): List<AnnotatedString> {
+        ZipFile(book.filePath).use { zip->
+            val info = EpubParser.parseEpub(book.filePath, zip)
+            return EpubParser.parseEpubChapters(info, zip)
+        }
+    }
+
+    private fun countFolder(folder: File): Int =
+        folder.walkTopDown().count { it.isFile && it.extension.equals("epub", ignoreCase = true) }
 }

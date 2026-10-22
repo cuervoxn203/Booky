@@ -1,8 +1,18 @@
 package io.booky.epub
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import io.booky.model.BookInfo
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.Node
+import org.jsoup.nodes.TextNode
 import org.jsoup.parser.Parser
 import java.io.File
 import java.util.zip.ZipFile
@@ -13,13 +23,16 @@ object EpubParser {
         return info
     }
 
-    fun parseEpubChapters(info: BookInfo, zip: ZipFile): String = buildString {
+    fun parseEpubChapters(info: BookInfo, zip: ZipFile): List<AnnotatedString> = buildList {
         for (id in info.spine) {
             val path = info.manifest[id] ?: continue
+
             if (zip.getEntry(path) == null) continue          // skip broken chapters
             parseHtml(zip, path).body()
                 .select("p, h1, h2, h3, h4, h5, h6")
-                .forEach { append(it.text()).append("\n\n") }
+                //.also { println(it::class.simpleName) }
+                .map { it.toAnnotated() }
+                .filterTo(this) { it.isNotBlank() }
         }
     }
 
@@ -85,5 +98,27 @@ object EpubParser {
         }
         return parts.joinToString("/")
     }
+}
 
+
+fun Element.toAnnotated(): AnnotatedString = buildAnnotatedString {
+    appendNode(this@toAnnotated)
+}
+fun AnnotatedString.Builder.appendNode(node: Node){
+    when(node){
+        is TextNode -> append(node.text())
+        is Element -> {
+            val style = when (node.tagName()){
+                "em", "i", "cite" -> SpanStyle(fontStyle = FontStyle.Italic)
+                "strong", "b" -> SpanStyle(fontWeight = FontWeight.Bold)
+                "u" -> SpanStyle(textDecoration = TextDecoration.Underline)
+                else -> null
+            }
+            when {
+                style != null -> withStyle(style) { node.childNodes().forEach { appendNode(it) }}
+                node.tagName() == "br" -> append("\n")
+                else -> node.childNodes().forEach { appendNode(it) }
+            }
+        }
+    }
 }
