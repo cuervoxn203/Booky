@@ -1,0 +1,8 @@
+package io.booky.model
+
+import androidx.compose.ui.text.AnnotatedString
+
+data class ReaderParagraph(
+    val text: AnnotatedString,
+    val level: Int = 0
+)

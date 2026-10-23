@@ -3,6 +3,7 @@ package io.booky
 import androidx.compose.ui.text.AnnotatedString
 import io.booky.epub.EpubParser
 import io.booky.model.Book
+import io.booky.model.ReaderParagraph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -33,7 +34,7 @@ object IO {
         }
     }
 
-    fun getTextChapters(book: Book): List<AnnotatedString> {
+    fun getTextChapters(book: Book): List<ReaderParagraph> {
         ZipFile(book.filePath).use { zip->
             val info = EpubParser.parseEpub(book.filePath, zip)
             return EpubParser.parseEpubChapters(info, zip)

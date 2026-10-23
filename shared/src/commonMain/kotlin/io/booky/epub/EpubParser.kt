@@ -2,6 +2,7 @@ package io.booky.epub
 
 import androidx.compose.ui.text.AnnotatedString
 import io.booky.model.BookInfo
+import io.booky.model.ReaderParagraph
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.parser.Parser
@@ -15,7 +16,7 @@ object EpubParser {
         return info
     }
 
-    fun parseEpubChapters(info: BookInfo, zip: ZipFile): List<AnnotatedString> = buildList {
+    fun parseEpubChapters(info: BookInfo, zip: ZipFile): List<ReaderParagraph> = buildList {
         for (id in info.spine) {
             val path = info.manifest[id] ?: continue
 
@@ -23,8 +24,11 @@ object EpubParser {
             parseHtml(zip, path).body()
                 .select("p, h1, h2, h3, h4, h5, h6")
                 //.also { println(it::class.simpleName) }
-                .map { it.toAnnotated() }
-                .filterTo(this) { it.isNotBlank() }
+                .map { ReaderParagraph(
+                    text = it.toAnnotated(),
+                    level = it.tagName().removePrefix("h").toIntOrNull() ?: 0
+                ) }
+                .filterTo(this) { it.text.isNotBlank() }
         }
     }
 
