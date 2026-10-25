@@ -23,11 +23,12 @@ object EpubParser {
             if (zip.getEntry(path) == null) continue          // skip broken chapters
             parseHtml(zip, path).body()
                 .select("p, h1, h2, h3, h4, h5, h6")
-                //.also { println(it::class.simpleName) }
-                .map { ReaderParagraph(
-                    text = it.toAnnotated(),
-                    level = it.tagName().removePrefix("h").toIntOrNull() ?: 0
-                ) }
+                .mapIndexedNotNull { index, elements -> ReaderParagraph(
+                    id = "$id:$index", // Chapter - paragraph
+                    text = elements.toAnnotated(),
+                    level = elements.tagName().removePrefix("h").toIntOrNull() ?: 0,
+                )  }
+                //.also { println(it) }
                 .filterTo(this) { it.text.isNotBlank() }
         }
     }

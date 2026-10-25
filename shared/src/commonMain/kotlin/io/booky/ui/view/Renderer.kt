@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -24,12 +25,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
@@ -51,9 +54,13 @@ import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.openDirectoryPicker
 import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // Singleton for the main view handler
 object Renderer {
@@ -118,6 +125,7 @@ object Renderer {
         }
     }
 
+    @OptIn(FlowPreview::class)
     @Composable
     fun ReaderScreen(book: Book, onBack: () -> Unit) {
         var stickyExpanded by remember { mutableStateOf(false) }
@@ -126,7 +134,8 @@ object Renderer {
             value = withContext(Dispatchers.IO) {
                 runCatching { IO.getTextChapters(book) }
                     .getOrElse { listOf(ReaderParagraph(
-                        AnnotatedString("Couldn't open this book: ${it.message}"))) }
+                        id = "-1:-1",
+                        text = AnnotatedString("Couldn't open this book: ${it.message}"))) }
             }
         }
 
@@ -143,12 +152,23 @@ object Renderer {
                     if (content == null) {
                         Text("Loading…", modifier = Modifier.padding(16.dp))
                     } else {
+                        val startIndex = content.indexOfFirst { it.id == book.savedIndex }
+                        val listState = rememberLazyListState(initialFirstVisibleItemIndex = startIndex.coerceAtLeast(0))
+                        LaunchedEffect(listState) {
+                            snapshotFlow {
+                                listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key as? String }
+                                .filterNotNull()
+                                .debounce(500.milliseconds)
+                                .collect { id -> book.savedIndex = id }
+                        }
+
                         LazyColumn(
                             modifier = Modifier.widthIn(max = 720.dp).fillMaxHeight(),
                             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
+                            state = listState
                         ) {
-                            items(content) { paragraph ->
+                            items(content, key = { it.id } ) { paragraph ->
                                 val (above, below) = readerSpacing(paragraph.level)
                                 Text(paragraph.text,
                                     style = readerStyle(paragraph.level),
