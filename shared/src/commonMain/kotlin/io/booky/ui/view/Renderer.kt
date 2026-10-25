@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -103,7 +104,7 @@ object Renderer {
     }
 
     @Composable
-    fun StickyMenuReaderScreen(expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    fun StickyMenuReaderScreen(currentPercentage: Float, expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
         Card(
             onClick = onClick,
             modifier = modifier,
@@ -114,7 +115,7 @@ object Renderer {
         ) {
             Column(){
                 if (expanded) {
-                    Text("CHAPTER... n")
+                    Text("${"%.2f".format(currentPercentage * 100)}%")
                 } else{
                     Icon(
                         painter = painterResource(Res.drawable.sticky_menu),
@@ -154,12 +155,33 @@ object Renderer {
                     } else {
                         val startIndex = content.indexOfFirst { it.id == book.savedIndex }
                         val listState = rememberLazyListState(initialFirstVisibleItemIndex = startIndex.coerceAtLeast(0))
+                        val cumulative = remember(content){
+                            LongArray(content.size + 1).also{
+                                sums -> content.forEachIndexed { index, paragraph ->
+                                    sums[index + 1] = sums[index] + paragraph.text.length }
+                            }
+                        }
+                        val percentage by remember(content){
+                            derivedStateOf {
+                                val total = cumulative.last()
+                                when {
+                                    total == 0L -> 0f
+                                    !listState.canScrollForward -> 1f
+                                    else -> cumulative[listState.firstVisibleItemIndex
+                                        .coerceIn(0, content.lastIndex)] / total.toFloat()
+                                }
+                            }
+                        }
+
                         LaunchedEffect(listState) {
                             snapshotFlow {
                                 listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key as? String }
                                 .filterNotNull()
                                 .debounce(500.milliseconds)
-                                .collect { id -> book.savedIndex = id }
+                                .collect { id ->
+                                    book.savedIndex = id
+                                    book.savedPercentage = percentage
+                                }
                         }
 
                         LazyColumn(
@@ -176,14 +198,16 @@ object Renderer {
                                 )
                             }
                         }
+
+                        StickyMenuReaderScreen(
+                            percentage,
+                            stickyExpanded,
+                            onClick = { stickyExpanded = !stickyExpanded },
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                        )
                     }
                 }
             }
-            StickyMenuReaderScreen(
-                stickyExpanded,
-                onClick = { stickyExpanded = !stickyExpanded },
-                modifier = Modifier.align(Alignment.CenterEnd),
-            )
         }
     }
 
