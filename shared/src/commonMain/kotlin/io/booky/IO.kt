@@ -1,6 +1,5 @@
 package io.booky
 
-import androidx.compose.ui.text.AnnotatedString
 import io.booky.epub.EpubParser
 import io.booky.model.Book
 import io.booky.model.ReaderParagraph
@@ -13,34 +12,33 @@ import java.util.zip.ZipFile
 // Functions for file input and output operations
 
 object IO {
-    fun readFolder(folder: File): List<File> = folder.walkTopDown()
+    fun readFolder(folder: File): List<File> = folder.walkTopDown() // We need to visit every directory
         .onFail { file, e -> println("Can't read $file: ${e.message}") }
-        .filter { it.isFile && it.extension.equals("epub", ignoreCase = true) }
+        .filter { it.isFile && it.extension.equals("epub", ignoreCase = true) } // We only want epubs for now.
         .toList()
 
     suspend fun loadLibrary(
         folder: File,
         onProgress: (done: Int, total: Int) -> Unit = {_, _ -> },
     ): List<Book> = withContext(Dispatchers.IO){
-        val total = countFolder(folder)
+        val files = readFolder(folder)
+        val total = files.size // For the loading.
 
-        readFolder(folder).mapIndexedNotNull { index, file ->
+        //We'll try to convert the files to the book data class. We only need the index for the loading progress.
+        files.mapIndexedNotNull { index, file ->
             ensureActive()
             runCatching { ZipFile(file.absolutePath).use{ zip ->
                 onProgress( index + 1, total)
                 EpubParser.parseEpub(file.absolutePath, zip) } }
                 .map { Book(file.absolutePath, it.title, it.author) }
                 .getOrNull()
-        }
+            }
     }
 
-    fun getTextChapters(book: Book): List<ReaderParagraph> {
+    fun getParagraphs(book: Book): List<ReaderParagraph> {
         ZipFile(book.filePath).use { zip->
             val info = EpubParser.parseEpub(book.filePath, zip)
             return EpubParser.parseEpubChapters(info, zip)
         }
     }
-
-    private fun countFolder(folder: File): Int =
-        folder.walkTopDown().count { it.isFile && it.extension.equals("epub", ignoreCase = true) }
 }
