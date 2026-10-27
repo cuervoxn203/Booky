@@ -1,6 +1,6 @@
 package io.booky.model
 
-data class BookInfo(
+data class ParsedBook(
     val title: String?,
     val author: String?,
     val manifest: Map<String, String>,

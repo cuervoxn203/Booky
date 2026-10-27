@@ -1,7 +1,6 @@
 package io.booky
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,7 +50,7 @@ fun App() {
                 }
 
                 if (loadingProgress == null){
-                    renderer.MainScreenSelector(books)
+                    renderer.ScreenSelector(books)
                 }
                 else{
                     loadingProgress?.let { value ->

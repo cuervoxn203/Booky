@@ -1,7 +1,6 @@
 package io.booky.epub
 
-import androidx.compose.ui.text.AnnotatedString
-import io.booky.model.BookInfo
+import io.booky.model.ParsedBook
 import io.booky.model.ReaderParagraph
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -11,12 +10,15 @@ import java.util.zip.ZipFile
 import io.booky.toAnnotated
 
 object EpubParser {
-    fun parseEpub(filePath: String, zip: ZipFile): BookInfo{
+
+
+    fun parseEpub(filePath: String, zip: ZipFile): ParsedBook{
         val info = parseInfo(zip, filePath)
         return info
     }
 
-    fun parseEpubChapters(info: BookInfo, zip: ZipFile): List<ReaderParagraph> = buildList {
+
+    fun parseEpubChapters(info: ParsedBook, zip: ZipFile): List<ReaderParagraph> = buildList {
         for (id in info.spine) {
             val path = info.manifest[id] ?: continue
 
@@ -33,31 +35,42 @@ object EpubParser {
         }
     }
 
-    private fun parseInfo(zip: ZipFile, filePath: String): BookInfo {
+
+    private fun parseInfo(zip: ZipFile, filePath: String): ParsedBook {
+        /* Epubs are just zip files and can be handled like it.
+        The problem comes from its structure, there's several xml and html files that have different data.
+        From the container we need to extract which file has all the info related to the book (chapter order,
+        author, etc.).
+        This file can also have different structures. E.g. "dc|title" could not exist in this file or is called
+        something else.
+        So, from this "rootfile", the most important parts are the manifest and the spine. The manifest contains
+        what files (usually htmls) are associated with each chapter. The spine is simply the order of the chapters.
+         */
         val container = parseXml(zip, "META-INF/container.xml")
         val opfPath = container.selectFirst("rootfile")?.attr("full-path")
             ?: error("Root file does not exist: $container")
 
         val opf = parseXml(zip, opfPath)
 
-
         // manifest: id -> href
+        // We need the actual path on the system. Epubs save it relative to the zip itself.
         val baseDir = opfPath.substringBeforeLast('/', "")
         val manifest = opf.select("manifest > item")
             .associate { it.attr("id") to resolvePath(baseDir, it.attr("href")) }
 
 
         val title = opf.select("dc|title").map { it.text().trim() }.firstOrNull { it.isNotEmpty() }
-            ?: readNcxTitle(zip, opf, opfPath, manifest)
-            ?: File(filePath).nameWithoutExtension.replace('_', ' ')
+            ?: readNcxTitle(zip, opf, manifest)
+            ?: File(filePath).nameWithoutExtension.replace('_', ' ') // Take the file name if all fails.
         val author = opf.selectFirst("dc|creator")?.text()
 
 
         // spine: chapter order, as ids
         val spine = opf.select("spine > itemref").map { it.attr("idref") }
 
-        return BookInfo(title, author, manifest, spine)
+        return ParsedBook(title, author, manifest, spine)
     }
+
 
     private fun parseXml(zip: ZipFile, path: String): Document {
         val entry = zip.getEntry(path) ?: error("Missing entry: $path")
@@ -65,15 +78,20 @@ object EpubParser {
         return Jsoup.parse(text, "", Parser.xmlParser())
     }
 
+
     private fun parseHtml(zip: ZipFile, path: String): Document {
         val entry = zip.getEntry(path) ?: error("Missing entry: $path")
         val text = zip.getInputStream(entry).use { it.bufferedReader().readText() }
         return Jsoup.parse(text)
     }
 
+
     private fun readNcxTitle(
-        zip: ZipFile, opf: Document, opfPath: String, manifest: Map<String, String>
+        zip: ZipFile, opf: Document, manifest: Map<String, String>
     ): String? = runCatching {
+        /*
+        Sometimes the titles are wrapped into a different format. We try to find the title under this format.
+         */
         val href = opf.selectFirst("spine")?.attr("toc")
             ?.takeIf { it.isNotEmpty() }
             ?.let { manifest[it] }
@@ -82,10 +100,14 @@ object EpubParser {
         parseXml(zip, href).selectFirst("docTitle > text")?.text()?.trim()?.takeIf { it.isNotEmpty() }
     }.getOrNull()
 
+
     private fun resolvePath(baseDir: String, href: String): String {
+        // Utility function to craft actual paths on the system.
         val rel = runCatching { java.net.URI(href).path }.getOrNull() ?: href.substringBefore('#')
         val parts = ArrayDeque<String>()
         val joined = if (baseDir.isEmpty()) rel else "$baseDir/$rel"
+
+        // Sanitize the path
         for (part in joined.split('/')) {
             when (part) {
                 "", "." -> {}
