@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.MessageDigest
 import java.util.zip.ZipFile
 
 // Functions for file input and output operations
@@ -30,7 +31,7 @@ object IO {
             runCatching { ZipFile(file.absolutePath).use{ zip ->
                 onProgress( index + 1, total)
                 EpubParser.parseEpub(file.absolutePath, zip) } }
-                .map { Book(file.absolutePath, it.title, it.author) }
+                .map { Book(file.contentHash(), file.absolutePath, it.title, it.author) }
                 .getOrNull()
             }
     }
@@ -40,5 +41,18 @@ object IO {
             val info = EpubParser.parseEpub(book.filePath, zip)
             return EpubParser.parseEpubChapters(info, zip)
         }
+    }
+
+    private fun File.contentHash(): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        inputStream().use { input ->
+            val buffer = ByteArray(8192)
+            var read = input.read(buffer)
+            while (read != -1) {
+                digest.update(buffer, 0, read)
+                read = input.read(buffer)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 }
