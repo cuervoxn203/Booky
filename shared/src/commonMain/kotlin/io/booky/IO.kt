@@ -31,7 +31,7 @@ object IO {
             runCatching { ZipFile(file.absolutePath).use{ zip ->
                 onProgress( index + 1, total)
                 EpubParser.parseEpub(file.absolutePath, zip) } }
-                .map { Book(file.contentHash(), file.absolutePath, it.title, it.author) }
+                .map { Book(file.contentHash(), file.absolutePath, it.title, "epub" ,it.author) }
                 .getOrNull()
             }
     }

@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    kotlin("plugin.serialization") version "2.4.21"
 }
 
 kotlin {
@@ -50,6 +51,7 @@ kotlin {
             implementation("io.github.vinceglb:filekit-core:0.16.0")
             implementation("io.github.vinceglb:filekit-dialogs:0.16.0")
             implementation("io.github.vinceglb:filekit-dialogs-compose:0.16.0")
+            implementation("org.springframework.boot:spring-boot-kotlinx-serialization-json:4.2.0-RC1")
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

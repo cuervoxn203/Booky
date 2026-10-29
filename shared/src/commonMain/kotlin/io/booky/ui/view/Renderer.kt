@@ -17,10 +17,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.booky.IO
 import io.booky.model.Book
+import io.booky.model.JsonStorage
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.openDirectoryPicker
 import io.github.vinceglb.filekit.path
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 // Singleton for the main view handler
@@ -41,7 +44,12 @@ object Renderer {
             }
         }
         else {
-            readerScreen.MainReaderScreen(book, onBack = { selectedBook = null })
+            readerScreen.MainReaderScreen(
+                book, onBack = {
+                    selectedBook = null
+                    JsonStorage.saveAll(books)
+                }
+            )
         }
     }
 
@@ -77,6 +85,10 @@ object Renderer {
             loadingProgress = 0f
             books = io.loadLibrary(File(currentFolder)){
                     done, total -> loadingProgress = if (total == 0) 1f else done / total.toFloat()
+            }
+            // Save on the library folder for now
+            withContext(Dispatchers.IO) {
+                JsonStorage.saveAll(books)
             }
             loadingProgress = null
         }

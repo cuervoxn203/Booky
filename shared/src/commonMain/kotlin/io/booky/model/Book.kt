@@ -1,12 +1,14 @@
 package io.booky.model
 
-class Book (
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class Book (
     override val id: String,
     override val filePath: String,
     override val title: String?,
+    override val format: String,
     val author: String?,
     var savedIndex: String? = null,
     var savedPercentage: Float? = null
-) : FileRead {
-
-}
+) : LibraryItem

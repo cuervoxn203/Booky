@@ -7,7 +7,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import io.booky.model.AppComponents
 import io.booky.ui.theme.AppTheme
 import io.booky.ui.view.Renderer.FolderPrompt
 import io.booky.ui.view.Renderer.LaunchApp
@@ -16,18 +15,17 @@ import io.booky.ui.view.Renderer.LaunchApp
 @Preview
 fun App() {
     AppTheme {
-        val components = AppComponents
         //appSettings.reset()
 
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background) {
             // Entry check to fill the library path. Persistent on restart.
-            val currentFolder = components.appSettings.libraryFolder
+            val currentFolder = AppSettings.libraryFolder
             if (currentFolder == null){
                 Text(text = "No folder selected. Select one to continue.")
                 FolderPrompt(onChosen = { chosen ->
-                    components.appSettings.libraryFolder = chosen
+                    AppSettings.libraryFolder = chosen
                 })
             }
             else{
