@@ -46,6 +46,7 @@ import booky.shared.generated.resources.Res
 import booky.shared.generated.resources.sticky_menu
 import io.booky.IO
 import io.booky.model.Book
+import io.booky.model.LibraryItem
 import io.booky.model.ReaderParagraph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -59,9 +60,9 @@ object ReaderScreen {
 
 
     @Composable
-    fun MainReaderScreen(book: Book, onBack: () -> Unit) {
+    fun MainReaderScreen(item: LibraryItem, onBack: () -> Unit) {
         var stickyExpanded by remember { mutableStateOf(false) }
-        val paragraphs = rememberParagraphs(book)
+        val paragraphs = rememberParagraphs(item)
 
         Column(Modifier.fillMaxSize()) {
             Button(onClick = onBack, modifier = Modifier.padding(8.dp)) { Text("Back") }
@@ -71,7 +72,7 @@ object ReaderScreen {
                     Text("Loading…", Modifier.padding(16.dp))
                 } else {
                     ReaderContent(
-                        book, paragraphs, stickyExpanded,
+                        item, paragraphs, stickyExpanded,
                         onToggleSticky = { stickyExpanded = !stickyExpanded }
                     )
                 }
@@ -81,30 +82,34 @@ object ReaderScreen {
 
 
     @Composable
-    private fun rememberParagraphs(book: Book): List<ReaderParagraph>? {
-        val paragraphs by produceState<List<ReaderParagraph>?>(null, book) {
-            value = withContext(Dispatchers.IO) {
-                runCatching { IO.getParagraphs(book) }
-                    .getOrElse { listOf(ReaderParagraph("-1:-1",
-                        AnnotatedString("Couldn't open this book: ${it.message}"))) }
+    private fun rememberParagraphs(item: LibraryItem): List<ReaderParagraph>? {
+        if (item is Book){
+            val paragraphs by produceState<List<ReaderParagraph>?>(null, item) {
+                value = withContext(Dispatchers.IO) {
+                    runCatching { IO.getParagraphs(item) }
+                        .getOrElse { listOf(ReaderParagraph("-1:-1",
+                            AnnotatedString("Couldn't open this book: ${it.message}"))) }
+                }
             }
+            return paragraphs
         }
-        return paragraphs
+        return null // Leave null for now
     }
 
 
     @Composable
     private fun BoxScope.ReaderContent(
-        book: Book,
+        item: LibraryItem,
         content: List<ReaderParagraph>,
         stickyExpanded: Boolean,
         onToggleSticky: () -> Unit
     ) {
-        val startIndex = content.indexOfFirst { it.id == book.savedIndex }
+
+        val startIndex = content.indexOfFirst { it.id == item.savedProgress() }
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = startIndex.coerceAtLeast(0))
         val percentage = rememberReadingPercentage(content, listState)
 
-        SaveProgressEffect(book, listState, percentage)
+        SaveProgressEffect(item, listState, percentage)
         ParagraphList(content, listState)
         StickyMenuReaderScreen(
             percentage.value, stickyExpanded, onClick = onToggleSticky,
@@ -133,15 +138,19 @@ object ReaderScreen {
 
     @OptIn(FlowPreview::class)
     @Composable
-    private fun SaveProgressEffect(book: Book, listState: LazyListState, percentage: ComposeState<Float>) {
-        LaunchedEffect(listState) {
-            snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key as? String }
-                .filterNotNull()
-                .debounce(500.milliseconds)
-                .collect { id ->
-                    book.savedIndex = id
-                    book.savedPercentage = percentage.value
+    private fun SaveProgressEffect(item: LibraryItem, listState: LazyListState, percentage: ComposeState<Float>) {
+        when (item) {
+            is Book -> {
+                LaunchedEffect(listState) {
+                    snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key as? String }
+                        .filterNotNull()
+                        .debounce(500.milliseconds)
+                        .collect { id ->
+                            item.savedIndex = id
+                            item.savedPercentage = percentage.value
+                        }
                 }
+            }
         }
     }
 

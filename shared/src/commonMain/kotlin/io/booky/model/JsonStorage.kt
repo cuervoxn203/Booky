@@ -1,16 +1,36 @@
 package io.booky.model
 
 import io.booky.AppSettings
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
 
 object JsonStorage : LibraryStorage<LibraryItem> {
+
+    private val file = File(AppSettings.libraryFolder, "library.json")
+
+
     override fun loadAll(): List<LibraryItem> {
-        return listOf()
+        if (!file.exists()) return emptyList()
+        return try {
+            Json.decodeFromString(
+            ListSerializer(LibraryItem.serializer()),
+            file.readText()
+            )
+        } catch (e: SerializationException){
+            emptyList()
+        }
     }
 
+
     override fun saveAll(items:  List<LibraryItem>) {
-        val file = File(AppSettings.libraryFolder, "library.json")
-        file.writeText(Json.encodeToString<List<LibraryItem>>(items))
+        val text = Json.encodeToString(ListSerializer(
+            LibraryItem.serializer()),
+            items)
+
+        val tempFile = File(file.parentFile, file.name + ".tmp")
+        tempFile.writeText(text)
+        tempFile.renameTo(file) // To avoid losing data if write fails for some reason.
     }
 }

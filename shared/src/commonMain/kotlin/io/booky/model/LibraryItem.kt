@@ -8,6 +8,6 @@ sealed interface LibraryItem {
     val filePath: String
     val title: String?
     val format: String
-    // Pending to add more attributes. I don't know if other formats will save the index the same.
+    fun savedProgress(): String
 
 }

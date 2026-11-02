@@ -16,8 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.booky.IO
-import io.booky.model.Book
 import io.booky.model.JsonStorage
+import io.booky.model.LibraryItem
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.openDirectoryPicker
 import io.github.vinceglb.filekit.path
@@ -34,20 +34,20 @@ object Renderer {
     private val io = IO
 
     @Composable
-    fun ScreenSelector(books: List<Book>) {
-        var selectedBook by remember { mutableStateOf<Book?>(null) }
-        val book = selectedBook
+    fun ScreenSelector(items: List<LibraryItem>) {
+        var selectedBook by remember { mutableStateOf<LibraryItem?>(null) }
+        val item = selectedBook
 
-        if (book == null) {
+        if (item == null) {
             Column {
-                bookViewerScreen.BookList(books, onBookClick = { selectedBook = it })
+                bookViewerScreen.LibraryItemList(items, onItemClick = { selectedBook = it })
             }
         }
         else {
             readerScreen.MainReaderScreen(
-                book, onBack = {
+                item, onBack = {
                     selectedBook = null
-                    JsonStorage.saveAll(books)
+                    JsonStorage.saveAll(items) // Save the state the book was left off when closed.
                 }
             )
         }
@@ -78,15 +78,18 @@ object Renderer {
     @Composable
     fun LaunchApp(currentFolder: String) {
         var loadingProgress by remember { mutableStateOf<Float?>(null) }
-        var books by remember { mutableStateOf(emptyList<Book>()) }
+        var books by remember { mutableStateOf(emptyList<LibraryItem>()) }
 
         // Send the loading to another thread. Only show the main screen when it's done.
         LaunchedEffect(currentFolder){
             loadingProgress = 0f
-            books = io.loadLibrary(File(currentFolder)){
+
+            val saved = JsonStorage.loadAll().associateBy { it.id } // Get the saved on file first, if any.
+            val scanned = io.loadLibrary(File(currentFolder)){
                     done, total -> loadingProgress = if (total == 0) 1f else done / total.toFloat()
             }
-            // Save on the library folder for now
+            books = scanned.map { saved[it.id] ?: it } // We merge so it doesn't overwrite the saved.
+            // Save the file back (For any new books detected)
             withContext(Dispatchers.IO) {
                 JsonStorage.saveAll(books)
             }

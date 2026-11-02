@@ -14,30 +14,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.booky.model.Book
+import io.booky.model.LibraryItem
 
 object BookViewerScreen {
 
 
     @Composable
-    fun BookList(books: List<Book>, onBookClick: (Book) -> Unit) {
+    fun LibraryItemList(items: List<LibraryItem>, onItemClick: (LibraryItem) -> Unit) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
             contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ){
-            items(books, key = { it.filePath } )
-            { book -> BookCard(book, onClick = {onBookClick(book) })}
+            items(items, key = { it.filePath } )
+            { item -> LibraryItemCard(item, onClick = {onItemClick(item) })}
         }
     }
 
 
     @Composable
-    fun BookCard(book: Book, onClick: () -> Unit) {
+    fun LibraryItemCard(item: LibraryItem, onClick: () -> Unit) {
         Card(onClick = onClick){
             Column(Modifier.padding(12.dp)) {
-                Text(book.title?: "Unknown", style = MaterialTheme.typography.titleMedium)
-                Text(book.author?: "Unknown", style = MaterialTheme.typography.bodySmall)
+                Text(item.title?: "Unknown", style = MaterialTheme.typography.titleMedium)
+                if (item is Book) Text(item.author?: "Unknown", style = MaterialTheme.typography.bodySmall)
             }
         }
     }

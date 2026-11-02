@@ -1,6 +1,6 @@
 package io.booky.model
 
 interface LibraryStorage<T> {
-    fun loadAll(): List<T> // Just books for now but this would need to load every file type
+    fun loadAll(): List<T>
     fun saveAll(items:  List<LibraryItem>)
 }

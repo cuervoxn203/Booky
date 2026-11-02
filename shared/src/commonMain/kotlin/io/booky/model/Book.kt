@@ -11,4 +11,6 @@ data class Book (
     val author: String?,
     var savedIndex: String? = null,
     var savedPercentage: Float? = null
-) : LibraryItem
+) : LibraryItem{
+    override fun savedProgress(): String = savedIndex.toString()
+}
