@@ -45,7 +45,9 @@ object Renderer {
         }
         else {
             readerScreen.MainReaderScreen(
-                item, onBack = {
+                items, // For periodical saves, give the reader all the states.
+                item,
+                onBack = {
                     selectedBook = null
                     JsonStorage.saveAll(items) // Save the state the book was left off when closed.
                 }

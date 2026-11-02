@@ -46,21 +46,26 @@ import booky.shared.generated.resources.Res
 import booky.shared.generated.resources.sticky_menu
 import io.booky.IO
 import io.booky.model.Book
+import io.booky.model.JsonStorage
 import io.booky.model.LibraryItem
 import io.booky.model.ReaderParagraph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 object ReaderScreen {
 
 
     @Composable
-    fun MainReaderScreen(item: LibraryItem, onBack: () -> Unit) {
+    fun MainReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit) {
+        PeriodicalSaving(item, items)
+
         var stickyExpanded by remember { mutableStateOf(false) }
         val paragraphs = rememberParagraphs(item)
 
@@ -76,6 +81,18 @@ object ReaderScreen {
                         onToggleSticky = { stickyExpanded = !stickyExpanded }
                     )
                 }
+            }
+        }
+    }
+
+
+    @Composable
+    fun PeriodicalSaving(item: LibraryItem, items: List<LibraryItem>) {
+        LaunchedEffect(item) {
+            // Periodical saves to avoid losing progress on bad close, crash, etc.
+            while (true) {
+                delay(30.seconds)
+                JsonStorage.saveAll(items)
             }
         }
     }
