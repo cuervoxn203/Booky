@@ -64,7 +64,7 @@ object ReaderScreen {
 
     @Composable
     fun MainReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit) {
-        PeriodicalSaving(item, items)
+        PeriodicalSavingEffect(item, items)
 
         var stickyExpanded by remember { mutableStateOf(false) }
         val paragraphs = rememberParagraphs(item)
@@ -87,7 +87,7 @@ object ReaderScreen {
 
 
     @Composable
-    fun PeriodicalSaving(item: LibraryItem, items: List<LibraryItem>) {
+    fun PeriodicalSavingEffect(item: LibraryItem, items: List<LibraryItem>) {
         LaunchedEffect(item) {
             // Periodical saves to avoid losing progress on bad close, crash, etc.
             while (true) {
