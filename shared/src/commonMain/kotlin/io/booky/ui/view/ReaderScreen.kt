@@ -54,6 +54,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import kotlin.time.Duration.Companion.milliseconds
@@ -125,6 +126,7 @@ object ReaderScreen {
         val startIndex = content.indexOfFirst { it.id == item.savedProgress() }
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = startIndex.coerceAtLeast(0))
         val percentage = rememberReadingPercentage(content, listState)
+        val startFraction = RememberFraction(content, startIndex, listState, item)
 
         SaveProgressEffect(item, listState, percentage)
         ParagraphList(content, listState)
@@ -132,6 +134,24 @@ object ReaderScreen {
             percentage.value, stickyExpanded, onClick = onToggleSticky,
             modifier = Modifier.align(Alignment.CenterEnd)
         )
+    }
+
+
+    @Composable
+    private fun RememberFraction(content: List<ReaderParagraph>,
+                                 startIndex: Int,
+                                 listState: LazyListState,
+                                 item: LibraryItem){
+        val startFraction = remember { (item as? Book)?.savedFraction ?: 0f}
+        LaunchedEffect(content) {
+            if (startIndex < 0) return@LaunchedEffect
+            val size = snapshotFlow {
+                listState.layoutInfo.visibleItemsInfo.firstOrNull{
+                    it.index == startIndex
+                }?.size
+            }.filterNotNull().first()
+            listState.scrollToItem(startIndex, (startFraction * size).toInt()) // Fraction to pixels
+        }
     }
 
 
@@ -155,15 +175,23 @@ object ReaderScreen {
 
     @OptIn(FlowPreview::class)
     @Composable
-    private fun SaveProgressEffect(item: LibraryItem, listState: LazyListState, percentage: ComposeState<Float>) {
+    private fun SaveProgressEffect(item: LibraryItem,
+                                   listState: LazyListState,
+                                   percentage: ComposeState<Float>) {
         when (item) {
             is Book -> {
                 LaunchedEffect(listState) {
-                    snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key as? String }
+                    snapshotFlow {
+                        val first = listState.layoutInfo.visibleItemsInfo.firstOrNull()
+                        first?.let {
+                            Triple(it.key as String, listState.firstVisibleItemScrollOffset, it.size) // Get the offset
+                        }
+                    }
                         .filterNotNull()
                         .debounce(500.milliseconds)
-                        .collect { id ->
+                        .collect { (id, offset, size) ->
                             item.savedIndex = id
+                            item.savedFraction = offset / size.coerceAtLeast(1).toFloat() //pixels to fraction
                             item.savedPercentage = percentage.value
                         }
                 }
