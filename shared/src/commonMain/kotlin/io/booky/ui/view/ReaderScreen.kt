@@ -88,7 +88,7 @@ object ReaderScreen {
 
 
     @Composable
-    fun PeriodicalSavingEffect(item: LibraryItem, items: List<LibraryItem>) {
+    private fun PeriodicalSavingEffect(item: LibraryItem, items: List<LibraryItem>) {
         LaunchedEffect(item) {
             // Periodical saves to avoid losing progress on bad close, crash, etc.
             while (true) {
