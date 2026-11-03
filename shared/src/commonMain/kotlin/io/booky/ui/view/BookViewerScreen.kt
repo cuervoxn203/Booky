@@ -18,9 +18,14 @@ import io.booky.model.LibraryItem
 
 object BookViewerScreen {
 
+    @Composable
+    fun Content(items: List<LibraryItem>, onItemClick: (LibraryItem) -> Unit){
+        LibraryItemList(items, onItemClick)
+    }
+
 
     @Composable
-    fun LibraryItemList(items: List<LibraryItem>, onItemClick: (LibraryItem) -> Unit) {
+    private fun LibraryItemList(items: List<LibraryItem>, onItemClick: (LibraryItem) -> Unit) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
             contentPadding = PaddingValues(16.dp),
@@ -34,7 +39,7 @@ object BookViewerScreen {
 
 
     @Composable
-    fun LibraryItemCard(item: LibraryItem, onClick: () -> Unit) {
+    private fun LibraryItemCard(item: LibraryItem, onClick: () -> Unit) {
         Card(onClick = onClick){
             Column(Modifier.padding(12.dp)) {
                 Text(item.title?: "Unknown", style = MaterialTheme.typography.titleMedium)

@@ -24,7 +24,7 @@ fun App() {
             val currentFolder = AppSettings.libraryFolder
             if (currentFolder == null){
                 Text(text = "No folder selected. Select one to continue.")
-                FolderPrompt(onChosen = { chosen ->
+                FolderPrompt("Choose where your library is", onChosen = { chosen ->
                     AppSettings.libraryFolder = chosen
                 })
             }
