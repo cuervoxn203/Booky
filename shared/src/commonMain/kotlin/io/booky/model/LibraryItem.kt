@@ -8,6 +8,7 @@ sealed interface LibraryItem {
     val filePath: String
     val title: String?
     val format: String
+    val coverPath: String?
     fun savedProgress(): String
 
 }

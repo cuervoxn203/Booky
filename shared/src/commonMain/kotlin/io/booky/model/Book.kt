@@ -8,6 +8,7 @@ data class Book (
     override val filePath: String,
     override val title: String?,
     override val format: String,
+    override val coverPath: String? = null,
     val author: String?,
     var savedIndex: String? = null,
     var savedFraction: Float = 0f,

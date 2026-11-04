@@ -126,8 +126,8 @@ object ReaderScreen {
         val startIndex = content.indexOfFirst { it.id == item.savedProgress() }
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = startIndex.coerceAtLeast(0))
         val percentage = rememberReadingPercentage(content, listState)
-        val startFraction = RememberFraction(content, startIndex, listState, item)
 
+        RememberFraction(content, startIndex, listState, item)
         SaveProgressEffect(item, listState, percentage)
         ParagraphList(content, listState)
         StickyMenuReaderScreen(

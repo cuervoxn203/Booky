@@ -53,6 +53,7 @@ kotlin {
             implementation("io.github.vinceglb:filekit-dialogs-compose:0.16.0")
             implementation("org.springframework.boot:spring-boot-kotlinx-serialization-json:4.2.0-RC1")
             implementation("org.jetbrains.compose.material:material-icons-extended:1.7.3")
+            implementation("io.coil-kt.coil3:coil-compose:3.6.3")
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

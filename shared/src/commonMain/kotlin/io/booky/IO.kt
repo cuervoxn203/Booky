@@ -28,12 +28,23 @@ object IO {
         //We'll try to convert the files to the book data class. We only need the index for the loading progress.
         files.mapIndexedNotNull { index, file ->
             ensureActive()
-            runCatching { ZipFile(file.absolutePath).use{ zip ->
-                onProgress( index + 1, total)
-                EpubParser.parseEpub(file.absolutePath, zip) } }
-                .map { Book(file.contentHash(), file.absolutePath, it.title, "epub" ,it.author) }
-                .getOrNull()
-            }
+            val id = file.contentHash()
+
+            runCatching {
+                ZipFile(file.absolutePath).use { zip ->
+                    onProgress(index + 1, total)
+                    val parsed = EpubParser.parseEpub(file.absolutePath, zip)
+                    Book(
+                        id,
+                        file.absolutePath,
+                        parsed.title,
+                        "epub",
+                        findCover(zip, id, parsed.coverInfo),
+                        parsed.author,
+                    )
+                }
+            }.getOrNull()
+        }
     }
 
     fun getParagraphs(book: Book): List<ReaderParagraph> {
@@ -54,5 +65,29 @@ object IO {
             }
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun findCover(
+        zip: ZipFile, bookId: String, zipPath: String?
+    ): String? {
+        if (zipPath == null) return null // We didn't find anything during parsing
+
+        val coversFolder = File(AppSettings.libraryFolder,"covers")
+        if (!coversFolder.exists()) coversFolder.mkdirs()
+
+        // EPUB 3 first, then EPUB 2. Both give a path inside the zip.
+        val entry = zip.getEntry(zipPath) ?: return null
+        val extension = zipPath.substringAfterLast('.', "jpg")
+        val coverFile = File(coversFolder, "$bookId.$extension")
+
+        if (!coverFile.exists()) {
+            // Write to a temp file first, so a crash mid-copy can't leave a broken cover
+            val temp = File(coversFolder, "$bookId.tmp")
+            zip.getInputStream(entry).use { input ->
+                temp.outputStream().use { input.copyTo(it) }
+            }
+            temp.renameTo(coverFile)
+        }
+        return coverFile.path
     }
 }

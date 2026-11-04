@@ -1,5 +1,6 @@
 package io.booky.epub
 
+import io.booky.AppSettings
 import io.booky.model.ParsedBook
 import io.booky.model.ReaderParagraph
 import org.jsoup.Jsoup
@@ -68,7 +69,9 @@ object EpubParser {
         // spine: chapter order, as ids
         val spine = opf.select("spine > itemref").map { it.attr("idref") }
 
-        return ParsedBook(title, author, manifest, spine)
+        val coverInfo = findCover(opf, manifest)
+
+        return ParsedBook(title, author, manifest, spine, coverInfo)
     }
 
 
@@ -116,5 +119,15 @@ object EpubParser {
             }
         }
         return parts.joinToString("/")
+    }
+
+
+    private fun findCover(opf: Document, manifest: Map<String, String>): String?{
+        val zipPath = opf.selectFirst("manifest > item[properties~=cover-image]")
+            ?.attr("id")?.let { manifest[it] }
+            ?: opf.selectFirst("metadata > meta[name=cover]")
+                ?.attr("content")?.let { manifest[it] }
+            ?: return null
+        return zipPath
     }
 }
