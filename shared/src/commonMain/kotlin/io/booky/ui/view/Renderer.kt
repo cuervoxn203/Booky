@@ -58,7 +58,7 @@ import java.io.File
 object Renderer {
 
     private val readerScreen = ReaderScreen
-    private val bookViewerScreen = BookViewerScreen
+    private val bookViewerScreen = LibraryScreen
     private val io = IO
 
 

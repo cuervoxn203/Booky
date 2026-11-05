@@ -27,7 +27,7 @@ import io.booky.model.Book
 import io.booky.model.LibraryItem
 import java.io.File
 
-object BookViewerScreen {
+object LibraryScreen {
 
     @Composable
     fun Content(items: List<LibraryItem>, onItemClick: (LibraryItem) -> Unit){
