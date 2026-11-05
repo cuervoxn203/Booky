@@ -10,9 +10,8 @@ data class Book (
     override val format: String,
     override val coverPath: String? = null,
     val author: String?,
-    var savedIndex: String? = null,
-    var savedFraction: Float = 0f,
-    var savedPercentage: Float? = null
+    var savedPosition: ReadingPosition? = null,
+    var savedPercentage: Float = 0f
 ) : LibraryItem{
-    override fun savedProgress(): String = savedIndex.toString()
+    override fun savedProgress(): String = savedPosition?.paragraphId ?: ""
 }

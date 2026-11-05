@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -45,10 +46,12 @@ import androidx.compose.ui.unit.sp
 import booky.shared.generated.resources.Res
 import booky.shared.generated.resources.sticky_menu
 import io.booky.IO
+import io.booky.ProgressCalculator
 import io.booky.model.Book
 import io.booky.model.JsonStorage
 import io.booky.model.LibraryItem
 import io.booky.model.ReaderParagraph
+import io.booky.model.ReadingPosition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -88,6 +91,36 @@ object ReaderScreen {
 
 
     @Composable
+    private fun BoxScope.ReaderContent(
+        item: LibraryItem,
+        content: List<ReaderParagraph>,
+        stickyExpanded: Boolean,
+        onToggleSticky: () -> Unit
+    ) {
+
+        val calculator = remember(content) { ProgressCalculator(content) }
+        val start = remember { (item as? Book)?.savedPosition }
+        val startIndex = content.indexOfFirst { it.id == start?.paragraphId }
+        val listState = rememberLazyListState(initialFirstVisibleItemIndex = startIndex.coerceAtLeast(0))
+        var percentage by remember { mutableFloatStateOf((item as? Book)?.savedPercentage ?: 0f) }
+
+        RestorePosition(content, start, listState)
+        ReportPosition(listState) { pos ->
+            percentage = calculator.percentageOf(pos)
+            (item as? Book)?.let {
+                it.savedPosition = pos
+                it.savedPercentage = percentage
+            }
+        }
+        ParagraphList(content, listState)
+        StickyMenuReaderScreen(
+            percentage, stickyExpanded, onClick = onToggleSticky,
+            modifier = Modifier.align(Alignment.CenterEnd)
+        )
+    }
+
+
+    @Composable
     private fun PeriodicalSavingEffect(item: LibraryItem, items: List<LibraryItem>) {
         LaunchedEffect(item) {
             // Periodical saves to avoid losing progress on bad close, crash, etc.
@@ -95,6 +128,41 @@ object ReaderScreen {
                 delay(30.seconds)
                 JsonStorage.saveAll(items)
             }
+        }
+    }
+
+
+    @Composable
+    private fun RestorePosition(
+        content: List<ReaderParagraph>,
+        start: ReadingPosition?,
+        listState: LazyListState
+    ) {
+        LaunchedEffect(content) {
+            if (start == null) return@LaunchedEffect
+            val index = content.indexOfFirst { it.id == start.paragraphId }
+            if (index < 0) return@LaunchedEffect
+
+            val size = snapshotFlow {
+                listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.size
+            }.filterNotNull().first()
+
+            listState.scrollToItem(index, (start.fraction * size).toInt())
+        }
+    }
+
+
+    @Composable
+    private fun ReportPosition(listState: LazyListState, onChange: (ReadingPosition) -> Unit) {
+        LaunchedEffect(listState) {
+            snapshotFlow {
+                listState.layoutInfo.visibleItemsInfo.firstOrNull()?.let {
+                    ReadingPosition(
+                        it.key as String,
+                        listState.firstVisibleItemScrollOffset / it.size.coerceAtLeast(1).toFloat()
+                    )
+                }
+            }.filterNotNull().collect(onChange) // Every half a second.
         }
     }
 
@@ -112,93 +180,6 @@ object ReaderScreen {
             return paragraphs
         }
         return null // Leave null for now
-    }
-
-
-    @Composable
-    private fun BoxScope.ReaderContent(
-        item: LibraryItem,
-        content: List<ReaderParagraph>,
-        stickyExpanded: Boolean,
-        onToggleSticky: () -> Unit
-    ) {
-
-        val startIndex = content.indexOfFirst { it.id == item.savedProgress() }
-        val listState = rememberLazyListState(initialFirstVisibleItemIndex = startIndex.coerceAtLeast(0))
-        val percentage = rememberReadingPercentage(content, listState)
-
-        RememberFraction(content, startIndex, listState, item)
-        SaveProgressEffect(item, listState, percentage)
-        ParagraphList(content, listState)
-        StickyMenuReaderScreen(
-            percentage.value, stickyExpanded, onClick = onToggleSticky,
-            modifier = Modifier.align(Alignment.CenterEnd)
-        )
-    }
-
-
-    @Composable
-    private fun RememberFraction(content: List<ReaderParagraph>,
-                                 startIndex: Int,
-                                 listState: LazyListState,
-                                 item: LibraryItem){
-        val startFraction = remember { (item as? Book)?.savedFraction ?: 0f}
-        LaunchedEffect(content) {
-            if (startIndex < 0) return@LaunchedEffect
-            val size = snapshotFlow {
-                listState.layoutInfo.visibleItemsInfo.firstOrNull{
-                    it.index == startIndex
-                }?.size
-            }.filterNotNull().first()
-            listState.scrollToItem(startIndex, (startFraction * size).toInt()) // Fraction to pixels
-        }
-    }
-
-
-    @Composable
-    private fun rememberReadingPercentage(content: List<ReaderParagraph>, listState: LazyListState): ComposeState<Float> {
-        // The percentage here is actually a value between 0.0 and 1.0. To get actual percentage
-        // multiply it by 100.
-        val cumulative = remember(content) {
-            content.runningFold(0L) { sum, p -> sum + p.text.length }
-        }
-        return remember(content) {
-            derivedStateOf {
-                val total = cumulative.last()
-                when {
-                    total == 0L -> 0f
-                    !listState.canScrollForward -> 1f
-                    else -> cumulative[listState.firstVisibleItemIndex.coerceIn(0, content.lastIndex)] / total.toFloat()
-                }
-            }
-        }
-    }
-
-
-    @OptIn(FlowPreview::class)
-    @Composable
-    private fun SaveProgressEffect(item: LibraryItem,
-                                   listState: LazyListState,
-                                   percentage: ComposeState<Float>) {
-        when (item) {
-            is Book -> {
-                LaunchedEffect(listState) {
-                    snapshotFlow {
-                        val first = listState.layoutInfo.visibleItemsInfo.firstOrNull()
-                        first?.let {
-                            Triple(it.key as String, listState.firstVisibleItemScrollOffset, it.size) // Get the offset
-                        }
-                    }
-                        .filterNotNull()
-                        .debounce(500.milliseconds)
-                        .collect { (id, offset, size) ->
-                            item.savedIndex = id
-                            item.savedFraction = offset / size.coerceAtLeast(1).toFloat() //pixels to fraction
-                            item.savedPercentage = percentage.value
-                        }
-                }
-            }
-        }
     }
 
 
