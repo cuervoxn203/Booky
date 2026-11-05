@@ -157,6 +157,8 @@ object ReaderScreen {
 
     @Composable
     private fun rememberReadingPercentage(content: List<ReaderParagraph>, listState: LazyListState): ComposeState<Float> {
+        // The percentage here is actually a value between 0.0 and 1.0. To get actual percentage
+        // multiply it by 100.
         val cumulative = remember(content) {
             content.runningFold(0L) { sum, p -> sum + p.text.length }
         }

@@ -53,48 +53,64 @@ object BookViewerScreen {
     private fun LibraryItemCard(item: LibraryItem, onClick: () -> Unit) {
         Card(onClick = onClick, modifier = Modifier.width(140.dp)) {
             Column {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(2f / 3f)
-                        .background(MaterialTheme.colorScheme.secondaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    // Placeholder letter first, so it shows while loading or if the image fails
-                    Text(
-                        text = item.title?.firstOrNull()?.uppercase() ?: "?",
-                        style = MaterialTheme.typography.displayMedium
-                    )
+                ItemCover(item)
+                ItemData(item)
+            }
+        }
+    }
 
-                    // Cover on top, only if the book has one
-                    item.coverPath?.let { path ->
-                        AsyncImage(
-                            model = File(path),
-                            contentDescription = item.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
+    @Composable
+    private fun ItemData(item: LibraryItem) {
+        Column(Modifier.padding(8.dp)) {
+            Text(
+                item.title ?: "Unknown",
+                style = MaterialTheme.typography.titleSmall,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (item is Book) {
+                Text(
+                    item.author ?: "Unknown",
+                    style = MaterialTheme.typography.bodySmall,
+                    minLines = 1,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "%.2f".format((item.savedPercentage?.times(100)) ?: 0f) + "%",
+                    style = MaterialTheme.typography.bodySmall,
+                    minLines = 1,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
 
-                Column(Modifier.padding(8.dp)) {
-                    Text(
-                        item.title ?: "Unknown",
-                        style = MaterialTheme.typography.titleSmall,
-                        minLines = 2,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (item is Book) {
-                        Text(
-                            item.author ?: "Unknown",
-                            style = MaterialTheme.typography.bodySmall,
-                            minLines = 1,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+    @Composable
+    private fun ItemCover(item: LibraryItem) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(2f / 3f)
+                .background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            // Placeholder letter first, so it shows while loading or if the image fails
+            Text(
+                text = item.title?.firstOrNull()?.uppercase() ?: "?",
+                style = MaterialTheme.typography.displayMedium
+            )
+
+            // Cover on top, only if the book has one
+            item.coverPath?.let { path ->
+                AsyncImage(
+                    model = File(path),
+                    contentDescription = item.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
     }
