@@ -11,6 +11,8 @@ import io.booky.ui.theme.AppTheme
 import io.booky.ui.view.Renderer.FolderPrompt
 import io.booky.ui.view.Renderer.LaunchApp
 
+expect val isDesktop: Boolean
+
 @Composable
 @Preview
 fun App() {

@@ -1,0 +1,219 @@
+package io.booky.ui.view
+
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.booky.isDesktop
+import io.booky.model.ReaderParagraph
+import io.booky.model.ReadingPosition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+object PageViewer : BookViewer {
+
+    @Composable
+    override fun Show(
+        content: List<ReaderParagraph>,
+        startPosition: ReadingPosition?,
+        onPositionChange: (ReadingPosition) -> Unit
+    ) {
+        BoxWithConstraints(
+            Modifier.fillMaxSize().padding(start = 16.dp),
+            contentAlignment = Alignment.TopCenter) {
+
+            val pageWidth = minOf(maxWidth, 720.dp) - 48.dp
+            val pageHeight = maxHeight - 32.dp
+            val styles = (0..6).map { readerStyle(it) }
+
+            // Split the book into pages. Redone if the screen size changes.
+            val pages = rememberPages(content, styles, pageWidth, pageHeight)
+            if (pages == null) {
+                Text("Loading…", Modifier.padding(16.dp))
+            } else {
+                key(pages) {
+                    PagerContent(pages, styles, startPosition, onPositionChange, pageWidth)
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun BoxScope.PagerContent(
+        pages: List<List<ReaderParagraph>>,
+        styles: List<TextStyle>,
+        startPosition: ReadingPosition?,
+        onPositionChange: (ReadingPosition) -> Unit,
+        pageWidth: Dp
+    ){
+        // Find the page that contains the saved paragraph
+        val startPage = pages.indexOfFirst { page -> page.any { it.id == startPosition?.paragraphId } }
+        val scope = rememberCoroutineScope()
+        val pagerState = rememberPagerState(initialPage = startPage.coerceAtLeast(0)) { pages.size }
+
+        Pager(pages, pagerState, styles, onPositionChange, pageWidth)
+
+        if (isDesktop) {
+            IconButton(
+                onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+                modifier = Modifier.align(Alignment.BottomStart)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Last Page")
+            }
+
+            IconButton(
+                onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+                modifier = Modifier.align(Alignment.BottomEnd)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next Page")
+            }
+        }
+    }
+
+
+    // Each page is just a list of paragraphs
+    private fun paginate(
+        content: List<ReaderParagraph>,
+        styles: List<TextStyle>,
+        measurer: TextMeasurer,
+        density: Density,
+        width: Dp,
+        height: Dp
+    ): List<List<ReaderParagraph>> {
+        val widthPx = with(density) { width.roundToPx() }
+        val heightPx = with(density) { height.roundToPx() }
+
+        val pages = mutableListOf<MutableList<ReaderParagraph>>()
+        var current = mutableListOf<ReaderParagraph>()
+        var used = 0
+
+        for (p in content) {
+            var part = p
+            while (true) {
+                val style = styles[part.level.coerceIn(0, 6)]
+                val (above, below) = readerSpacing(part.level)
+                val spacing = with(density) { (above + below).roundToPx() }
+                val layout = measurer.measure(part.text, style, constraints = Constraints(maxWidth = widthPx))
+                val h = layout.size.height + spacing
+
+                // Fits: place it and move on
+                if (used + h <= heightPx) {
+                    current.add(part); used += h
+                    break
+                }
+
+                // Doesn't fit: how many lines would fit?
+                val room = heightPx - used - spacing
+                var lines = 0
+                while (lines < layout.lineCount && layout.getLineBottom(lines) <= room) lines++
+
+                if (lines >= 2 && lines < layout.lineCount) {
+                    // Split: first lines stay here, the rest continues on a new page
+                    val cut = layout.getLineEnd(lines - 1)
+                    current.add(part.copy(text = part.text.subSequence(0, cut)))
+                    pages.add(current); current = mutableListOf(); used = 0
+                    part = part.copy(text = part.text.subSequence(cut, part.text.length))
+                } else if (current.isNotEmpty()) {
+                    // Too little room to split: close the page and retry on an empty one
+                    pages.add(current); current = mutableListOf(); used = 0
+                } else {
+                    // Empty page and still can't split: place it as is
+                    current.add(part); used += h
+                    break
+                }
+            }
+        }
+        if (current.isNotEmpty()) pages.add(current)
+
+        return pages
+    }
+
+
+    @Composable
+    private fun Pager(
+        pages: List<List<ReaderParagraph>>,
+        pagerState: PagerState,
+        styles: List<TextStyle>,
+        onPositionChange: (ReadingPosition) -> Unit,
+        pageWidth: Dp
+    ) {
+        // Report the first paragraph of the current page
+        LaunchedEffect(pagerState, pages) {
+            snapshotFlow { pagerState.currentPage }
+                .drop(1)   // ignore the initial page, only react to page turns
+                .collect { index ->
+                    pages.getOrNull(index)?.firstOrNull()?.let {
+                        onPositionChange(ReadingPosition(it.id))
+                    }
+                }
+        }
+
+        HorizontalPager(pagerState, Modifier.fillMaxSize()) { index ->
+            Column(Modifier.width(pageWidth).padding(vertical = 16.dp)) {
+                for (p in pages[index]) {
+                    val (above, below) = readerSpacing(p.level)
+                    Text(
+                        p.text,
+                        style = styles[p.level.coerceIn(0, 6)],
+                        modifier = Modifier.fillMaxWidth().padding(top = above, bottom = below)
+                    )
+                }
+            }
+        }
+    }
+
+
+    @Composable
+    private fun rememberPages(
+        content: List<ReaderParagraph>,
+        styles: List<TextStyle>,
+        width: Dp,
+        height: Dp
+    ): List<List<ReaderParagraph>>? {
+        val density = LocalDensity.current
+        val fontResolver = LocalFontFamilyResolver.current
+        val direction = LocalLayoutDirection.current
+
+        val pages by produceState<List<List<ReaderParagraph>>?>(null, content, width, height) {
+            value = withContext(Dispatchers.Default) {
+                val measurer = TextMeasurer(fontResolver, density, direction)
+                paginate(content, styles, measurer, density, width, height)
+            }
+        }
+        return pages
+    }
+}

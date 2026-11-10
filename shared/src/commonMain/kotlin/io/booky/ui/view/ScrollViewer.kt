@@ -100,32 +100,4 @@ object ScrollViewer : BookViewer {
             }.filterNotNull().collect(onChange) // Every half a second.
         }
     }
-
-
-    @Composable
-    private fun readerStyle(level: Int): TextStyle {
-        val body = MaterialTheme.typography.bodyLarge.merge(
-            TextStyle(fontFamily = FontFamily.Serif, fontSize = 18.sp, lineHeight = 29.sp)
-        )
-        return when(level){
-            1 -> body.merge(TextStyle(fontSize = 32.sp, lineHeight = 40.sp,
-                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
-            2 -> body.merge(TextStyle(fontSize = 26.sp, lineHeight = 34.sp,
-                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
-            3 -> body.merge(TextStyle(fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold))
-            4 -> body.merge(TextStyle(fontSize = 19.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold))
-            5, 6 -> body.merge(TextStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic))
-            else -> body
-        }
-    }
-
-
-    private fun readerSpacing(level: Int): Pair<Dp, Dp> = when (level) {   // above to below
-        1 -> 32.dp to 20.dp
-        2 -> 28.dp to 16.dp
-        3 -> 24.dp to 12.dp
-        4 -> 20.dp to 8.dp
-        5, 6 -> 16.dp to 8.dp
-        else -> 0.dp to 14.dp
-    }
 }
