@@ -1,4 +1,6 @@
-package io.booky.model
+package io.booky.data
+
+import io.booky.model.LibraryItem
 
 interface LibraryStorage<T> {
     fun loadAll(): List<T>

@@ -1,6 +1,6 @@
-package io.booky.model
+package io.booky.data
 
-import io.booky.AppSettings
+import io.booky.model.LibraryItem
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json

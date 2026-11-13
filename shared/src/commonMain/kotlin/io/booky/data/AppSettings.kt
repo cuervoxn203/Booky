@@ -1,4 +1,4 @@
-package io.booky
+package io.booky.data
 
 import com.russhwolf.settings.Settings
 

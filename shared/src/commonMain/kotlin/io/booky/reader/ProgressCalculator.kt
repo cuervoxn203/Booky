@@ -1,4 +1,4 @@
-package io.booky
+package io.booky.reader
 
 import io.booky.model.ReaderParagraph
 import io.booky.model.ReadingPosition

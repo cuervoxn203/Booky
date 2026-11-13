@@ -1,6 +1,5 @@
 package io.booky.epub
 
-import io.booky.AppSettings
 import io.booky.model.ParsedBook
 import io.booky.model.ReaderParagraph
 import org.jsoup.Jsoup
@@ -8,7 +7,7 @@ import org.jsoup.nodes.Document
 import org.jsoup.parser.Parser
 import java.io.File
 import java.util.zip.ZipFile
-import io.booky.toAnnotated
+import io.booky.util.toAnnotated
 
 object EpubParser {
 
@@ -35,6 +34,12 @@ object EpubParser {
                 .filterTo(this) { it.text.isNotBlank() }
         }
     }
+
+    fun readParagraphs(filePath: String): List<ReaderParagraph> =
+        ZipFile(filePath).use { zip ->
+            val info = parseEpub(filePath, zip)
+            parseEpubChapters(info, zip)
+        }
 
 
     private fun parseInfo(zip: ZipFile, filePath: String): ParsedBook {

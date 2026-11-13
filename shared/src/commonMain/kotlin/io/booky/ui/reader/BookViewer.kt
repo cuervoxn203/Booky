@@ -1,4 +1,4 @@
-package io.booky.ui.view
+package io.booky.ui.reader
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
