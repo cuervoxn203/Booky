@@ -1,9 +1,13 @@
 package io.booky.ui.reader
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -99,27 +103,40 @@ object PageViewer : BookViewer {
 
         Pager(pages, pagerState, styles, onPositionChange, pageWidth)
 
-        if (isDesktop && isHovered) DesktopNavigation(scope, pagerState)
+        if (isDesktop) DesktopNavigation(scope, pagerState, isHovered)
     }
 
 
     @Composable
     private fun BoxScope.DesktopNavigation(
         scope: CoroutineScope,
-        pagerState: PagerState
+        pagerState: PagerState,
+        visible: Boolean,
     ) {
-        IconButton(
-            onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
-            modifier = Modifier.align(Alignment.BottomStart)
-        ) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous Page")
+        AnimatedVisibility(
+            visible = visible,
+            modifier = Modifier.align(Alignment.BottomStart),
+            enter = slideInHorizontally { -it } + fadeIn(), //Lambda receives content width
+            exit = slideOutHorizontally { -it } + fadeOut()
+        ){
+            IconButton(
+                onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+            ) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous Page")
+            }
         }
 
-        IconButton(
-            onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
-            modifier = Modifier.align(Alignment.BottomEnd)
-        ) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next Page")
+        AnimatedVisibility(
+            visible = visible,
+            modifier = Modifier.align(Alignment.BottomEnd),
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut()
+        ){
+            IconButton(
+                onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+            ) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next Page")
+            }
         }
     }
 
