@@ -1,5 +1,9 @@
 package io.booky.ui.reader
 
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -21,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -37,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import io.booky.isDesktop
 import io.booky.model.ReaderParagraph
 import io.booky.model.ReadingPosition
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -50,8 +56,13 @@ object PageViewer : BookViewer {
         startPosition: ReadingPosition?,
         onPositionChange: (ReadingPosition) -> Unit
     ) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val isHovered by interactionSource.collectIsHoveredAsState()
+
         BoxWithConstraints(
-            Modifier.fillMaxSize().padding(start = 16.dp),
+            Modifier.fillMaxSize()
+                .padding(start = 16.dp)
+                .hoverable(interactionSource),
             contentAlignment = Alignment.TopCenter) {
 
             val pageWidth = minOf(maxWidth, 720.dp) - 48.dp
@@ -64,11 +75,12 @@ object PageViewer : BookViewer {
                 Text("Loading…", Modifier.padding(16.dp))
             } else {
                 key(pages) {
-                    PagerContent(pages, styles, startPosition, onPositionChange, pageWidth)
+                    PagerContent(pages, styles, startPosition, onPositionChange, pageWidth, isHovered)
                 }
             }
         }
     }
+
 
     @Composable
     private fun BoxScope.PagerContent(
@@ -76,29 +88,38 @@ object PageViewer : BookViewer {
         styles: List<TextStyle>,
         startPosition: ReadingPosition?,
         onPositionChange: (ReadingPosition) -> Unit,
-        pageWidth: Dp
+        pageWidth: Dp,
+        isHovered: Boolean,
     ){
         // Find the page that contains the saved paragraph
         val startPage = pages.indexOfFirst { page -> page.any { it.id == startPosition?.paragraphId } }
         val scope = rememberCoroutineScope()
         val pagerState = rememberPagerState(initialPage = startPage.coerceAtLeast(0)) { pages.size }
 
+
         Pager(pages, pagerState, styles, onPositionChange, pageWidth)
 
-        if (isDesktop) {
-            IconButton(
-                onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
-                modifier = Modifier.align(Alignment.BottomStart)
-            ) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Last Page")
-            }
+        if (isDesktop && isHovered) DesktopNavigation(scope, pagerState)
+    }
 
-            IconButton(
-                onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
-                modifier = Modifier.align(Alignment.BottomEnd)
-            ) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next Page")
-            }
+
+    @Composable
+    private fun BoxScope.DesktopNavigation(
+        scope: CoroutineScope,
+        pagerState: PagerState
+    ) {
+        IconButton(
+            onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+            modifier = Modifier.align(Alignment.BottomStart)
+        ) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous Page")
+        }
+
+        IconButton(
+            onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+            modifier = Modifier.align(Alignment.BottomEnd)
+        ) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next Page")
         }
     }
 
