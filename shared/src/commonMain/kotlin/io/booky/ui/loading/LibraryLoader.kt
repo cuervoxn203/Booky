@@ -29,7 +29,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-fun LaunchApp(currentFolder: String, onFolderChange: (String) -> Unit) {
+fun LaunchApp(currentFolder: String) {
     var loadingProgress by remember { mutableStateOf<Float?>(0f) }
     var destination by remember {mutableStateOf(Destination.Library)}
     var books by remember { mutableStateOf(emptyList<LibraryItem>()) }
@@ -51,7 +51,7 @@ fun LaunchApp(currentFolder: String, onFolderChange: (String) -> Unit) {
     }
 
     if (loadingProgress == null){
-        ScreenSelector(books, destination, {destination = it},  onFolderChange)
+        ScreenSelector(books, destination, {destination = it})
     }
     else{
         Column (

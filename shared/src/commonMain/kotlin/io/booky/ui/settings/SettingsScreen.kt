@@ -32,9 +32,8 @@ import kotlinx.coroutines.withContext
 
 
 @Composable
-fun SettingsContent(items: List<LibraryItem>, onFolderChange: (String) -> Unit) {
+fun SettingsContent(items: List<LibraryItem>) {
     // Placeholder state
-    var theme by remember { mutableStateOf("System") }
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -46,21 +45,21 @@ fun SettingsContent(items: List<LibraryItem>, onFolderChange: (String) -> Unit) 
             onClick = {
                 scope.launch {
                     val directory = FileKit.openDirectoryPicker() ?: return@launch
-                    withContext(Dispatchers.IO) { JsonStorage.saveAll(items) } // old folder
-                    onFolderChange(directory.path) //reload
+                    withContext(Dispatchers.IO) { JsonStorage.saveAll(items) } // still the old folder
+                    AppSettings.libraryFolder = directory.path //reload
                 }
             }
         )
 
         SettingsSection("Appearance")
         Text("Theme", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        listOf("System", "Light", "Dark").forEach { option ->
+        ThemeMode.entries.forEach { option ->
             Row(
-                Modifier.fillMaxWidth().clickable { theme = option }.padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().clickable { AppSettings.themeMode = option }.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RadioButton(selected = theme == option, onClick = { theme = option })
-                Text(option)
+                RadioButton(selected = AppSettings.themeMode == option, onClick = { AppSettings.themeMode = option })
+                Text(option.label)
             }
         }
     }
