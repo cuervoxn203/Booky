@@ -23,6 +23,7 @@ import io.booky.data.JsonStorage
 import io.booky.data.loadLibrary
 import io.booky.model.LibraryItem
 import io.booky.ui.ScreenSelector
+import io.booky.ui.navigation.Destination
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -30,6 +31,7 @@ import java.io.File
 @Composable
 fun LaunchApp(currentFolder: String, onFolderChange: (String) -> Unit) {
     var loadingProgress by remember { mutableStateOf<Float?>(0f) }
+    var destination by remember {mutableStateOf(Destination.Library)}
     var books by remember { mutableStateOf(emptyList<LibraryItem>()) }
 
     // Send the loading to another thread. Only show the main screen when it's done.
@@ -49,7 +51,7 @@ fun LaunchApp(currentFolder: String, onFolderChange: (String) -> Unit) {
     }
 
     if (loadingProgress == null){
-        ScreenSelector(books, onFolderChange)
+        ScreenSelector(books, destination, {destination = it},  onFolderChange)
     }
     else{
         Column (

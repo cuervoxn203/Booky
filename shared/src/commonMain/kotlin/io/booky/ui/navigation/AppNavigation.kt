@@ -20,17 +20,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun AppNavigation(content: @Composable (Destination) -> Unit) {
-    var current by remember { mutableStateOf(Destination.Library) }
-
-    BoxWithConstraints {
+fun AppNavigation(current: Destination,
+                  onSelect: (Destination) -> Unit,
+                  content: @Composable (Destination) -> Unit) {
+    BoxWithConstraints {1
         if (maxWidth >= 600.dp) {
             Row {
                 NavigationRail {
                     Destination.entries.forEach { dest ->
                         NavigationRailItem(
                             selected = current == dest,
-                            onClick = { current = dest },
+                            onClick = { onSelect(dest) },
                             icon = { Icon(dest.icon, contentDescription = dest.label) },
                             label = { Text(dest.label) },
                         )
@@ -45,7 +45,7 @@ fun AppNavigation(content: @Composable (Destination) -> Unit) {
                     Destination.entries.forEach { dest ->
                         NavigationBarItem(
                             selected = current == dest,
-                            onClick = { current = dest },
+                            onClick = { onSelect(dest) },
                             icon = { Icon(dest.icon, contentDescription = dest.label) },
                             label = { Text(dest.label) },
                         )
