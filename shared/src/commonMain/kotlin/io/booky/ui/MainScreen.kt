@@ -13,9 +13,10 @@ import io.booky.ui.library.LibraryContent
 import io.booky.ui.navigation.AppNavigation
 import io.booky.ui.navigation.Destination
 import io.booky.ui.reader.ReaderScreen
+import io.booky.ui.settings.SettingsContent
 
 @Composable
-fun ScreenSelector(items: List<LibraryItem>) {
+fun ScreenSelector(items: List<LibraryItem>, onFolderChange: (String) -> Unit) {
     var selectedBook by remember { mutableStateOf<LibraryItem?>(null) }
     val item = selectedBook
 
@@ -26,7 +27,7 @@ fun ScreenSelector(items: List<LibraryItem>) {
                 when (destination) {
                     Destination.Library -> LibraryContent(items, onItemClick = { selectedBook = it })
                     Destination.Collections -> {}
-                    Destination.Settings -> {}
+                    Destination.Settings -> SettingsContent(items, onFolderChange)
                 }
             }
 

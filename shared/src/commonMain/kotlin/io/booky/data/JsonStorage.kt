@@ -8,7 +8,7 @@ import java.io.File
 
 object JsonStorage : LibraryStorage<LibraryItem> {
 
-    private val file = File(AppSettings.libraryFolder, "library.json")
+    private val file get() = File(AppSettings.libraryFolder, "library.json")
 
 
     override fun loadAll(): List<LibraryItem> {

@@ -28,8 +28,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-fun LaunchApp(currentFolder: String) {
-    var loadingProgress by remember { mutableStateOf<Float?>(null) }
+fun LaunchApp(currentFolder: String, onFolderChange: (String) -> Unit) {
+    var loadingProgress by remember { mutableStateOf<Float?>(0f) }
     var books by remember { mutableStateOf(emptyList<LibraryItem>()) }
 
     // Send the loading to another thread. Only show the main screen when it's done.
@@ -49,7 +49,7 @@ fun LaunchApp(currentFolder: String) {
     }
 
     if (loadingProgress == null){
-        ScreenSelector(books)
+        ScreenSelector(books, onFolderChange)
     }
     else{
         Column (

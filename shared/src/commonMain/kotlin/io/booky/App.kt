@@ -18,21 +18,26 @@ expect val isDesktop: Boolean
 @Preview
 fun App() {
     AppTheme {
-        //appSettings.reset()
+        //AppSettings.reset()
+
 
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background) {
-            // Entry check to fill the library path. Persistent on restart.
-            val currentFolder = AppSettings.libraryFolder
-            if (currentFolder == null){
-                Text(text = "No folder selected. Select one to continue.")
-                FolderPrompt("Choose where your library is", onChosen = { chosen ->
-                    AppSettings.libraryFolder = chosen
-                })
+            color = MaterialTheme.colorScheme.background
+        ) {
+            var folder by remember { mutableStateOf(AppSettings.libraryFolder) }
+            val currentFolder = folder // local copy, so Kotlin can smart-cast it
+
+            val changeFolder: (String) -> Unit = {
+                AppSettings.libraryFolder = it
+                folder = it // makes Compose recompose
             }
-            else{
-                LaunchApp(currentFolder)
+
+            if (currentFolder == null) {
+                Text(text = "No folder selected. Select one to continue.")
+                FolderPrompt("Choose where your library is", onChosen = changeFolder)
+            } else {
+                LaunchApp(currentFolder, onFolderChange = changeFolder)
             }
         }
     }

@@ -27,8 +27,8 @@ fun FolderPrompt(msg: String, onChosen: (String) -> Unit) {
         Text(msg, fontWeight = FontWeight.Bold)
         Button(onClick = {
             scope.launch {
-                val directory = FileKit.openDirectoryPicker()
-                if (directory != null) onChosen(directory.path)
+                val directory = FileKit.openDirectoryPicker() ?: return@launch
+                onChosen(directory.path)
             }
         }) {
             Text("Choose Folder", fontWeight = FontWeight.Bold)
