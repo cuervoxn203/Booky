@@ -13,5 +13,5 @@ data class Book (
     var savedPosition: ReadingPosition? = null,
     var savedPercentage: Float = 0f
 ) : LibraryItem{
-    override fun savedProgress(): String = savedPosition?.paragraphId ?: ""
+    override fun savedProgress(): String = savedPosition?.paragraphId ?: "" // Maybe we don't need this. Most items can have a percentage instead.
 }

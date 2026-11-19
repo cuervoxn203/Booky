@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import io.booky.data.JsonStorage
 import io.booky.data.loadLibrary
+import io.booky.model.ItemCollection
 import io.booky.model.LibraryItem
 import io.booky.ui.ScreenSelector
 import io.booky.ui.navigation.Destination
@@ -33,6 +34,7 @@ fun LaunchApp(currentFolder: String) {
     var loadingProgress by remember { mutableStateOf<Float?>(0f) }
     var destination by remember {mutableStateOf(Destination.Library)}
     var books by remember { mutableStateOf(emptyList<LibraryItem>()) }
+    var itemCollections by remember { mutableStateOf(emptyList<ItemCollection>())}
 
     // Send the loading to another thread. Only show the main screen when it's done.
     LaunchedEffect(currentFolder){
@@ -51,7 +53,13 @@ fun LaunchApp(currentFolder: String) {
     }
 
     if (loadingProgress == null){
-        ScreenSelector(books, destination, {destination = it})
+        ScreenSelector(
+            books,
+            itemCollections,
+            destination,
+            {destination = it},
+            {newCollection -> itemCollections = itemCollections + newCollection}
+            )
     }
     else{
         Column (

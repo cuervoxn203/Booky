@@ -1,0 +1,214 @@
+package io.booky.ui.collections
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import io.booky.model.ItemCollection
+import io.booky.model.LibraryItem
+import java.io.File
+
+@Composable
+fun CollectionsContent(
+    libraryItems: List<LibraryItem>,
+    itemCollections: List<ItemCollection>,
+    onItemClick: (LibraryItem) -> Unit,
+    onCollectionCreate: (ItemCollection) -> Unit,
+    ){
+    CollectionList(libraryItems, itemCollections, onItemClick, onCollectionCreate)
+}
+
+
+@Composable
+fun CollectionList(
+    items: List<LibraryItem>,
+    itemCollections: List<ItemCollection>,
+    onItemClick: (LibraryItem) -> Unit,
+    onCollectionCreate: (ItemCollection) -> Unit) {
+    var showPicker by remember { mutableStateOf(false) }
+
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(150.dp),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ){
+        item { CollectionAddCard(onClick = {showPicker = true}) }
+
+        items(itemCollections, key = { it.name }) { itemCollection -> CollectionCard(itemCollection, onClick = {})}
+    }
+
+    if (showPicker) {
+        ItemPickerSheet(
+            items,
+            onDismiss = { showPicker = false },
+            onConfirm = { name, selected ->
+                showPicker = false
+                onCollectionCreate(ItemCollection(name, selected))
+            }
+        )
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ItemPickerSheet(
+    items: List<LibraryItem>,
+    onDismiss: () -> Unit,
+    onConfirm: (String, List<LibraryItem>) -> Unit
+) {
+    var selected by remember { mutableStateOf(setOf<String>()) }  // file paths
+    var name by remember { mutableStateOf("") }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("Collection name") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+        )
+
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            items(items, key = { it.filePath }) { item ->
+                val isSelected = item.filePath in selected
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            selected = if (isSelected) selected - item.filePath
+                            else selected + item.filePath
+                        }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = isSelected, onCheckedChange = null)
+                    Text(item.title ?: "Unknown", Modifier.padding(start = 16.dp))
+                }
+            }
+        }
+        Button(
+            onClick = { onConfirm(name.trim(), items.filter { it.filePath in selected }) },
+            enabled = name.isNotBlank() && selected.isNotEmpty(),
+            modifier = Modifier.padding(16.dp)
+        ) { Text("Create") }
+    }
+}
+
+
+@Composable
+fun CollectionAddCard(onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.width(140.dp)) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(2f / 3f)
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Add collection",
+                    modifier = Modifier.size(48.dp)
+                )
+            }
+            Text("Add Collection", Modifier.padding(8.dp))
+        }
+    }
+}
+
+
+@Composable
+fun CollectionCover(items: List<LibraryItem>) {
+    val covers = items.take(4) // only the first four
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(2f / 3f)
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        for (row in 0..1) {
+            Row(Modifier.weight(1f)) {
+                for (col in 0..1) {
+                    val item = covers.getOrNull(row * 2 + col) // null if fewer than 4
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        item?.let {
+                            // Placeholder letter first, the cover covers it if there is one
+                            Text(
+                                text = it.title?.firstOrNull()?.uppercase() ?: "?",
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            it.coverPath?.let { path ->
+                                AsyncImage(
+                                    model = File(path),
+                                    contentDescription = it.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+fun CollectionCard(collection: ItemCollection, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.width(140.dp)) {
+        Column {
+            CollectionCover(collection.items)
+            Text(
+                collection.name,
+                modifier = Modifier.padding(8.dp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
