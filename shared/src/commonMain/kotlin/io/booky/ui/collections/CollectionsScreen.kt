@@ -72,7 +72,8 @@ fun CollectionList(
     ){
         item { CollectionAddCard(onClick = {showPicker = true}) }
 
-        items(itemCollections, key = { it.name }) { itemCollection -> CollectionCard(itemCollection, onClick = {})}
+        items(itemCollections, key = { it.id })
+        { itemCollection -> CollectionCard(itemCollection,items, onClick = {})}
     }
 
     if (showPicker) {
@@ -81,7 +82,7 @@ fun CollectionList(
             onDismiss = { showPicker = false },
             onConfirm = { name, selected ->
                 showPicker = false
-                onCollectionCreate(ItemCollection(name, selected))
+                onCollectionCreate(ItemCollection(name = name, itemIds = selected))
             }
         )
     }
@@ -93,7 +94,7 @@ fun CollectionList(
 fun ItemPickerSheet(
     items: List<LibraryItem>,
     onDismiss: () -> Unit,
-    onConfirm: (String, List<LibraryItem>) -> Unit
+    onConfirm: (String, List<String>) -> Unit
 ) {
     var selected by remember { mutableStateOf(setOf<String>()) }  // file paths
     var name by remember { mutableStateOf("") }
@@ -108,14 +109,14 @@ fun ItemPickerSheet(
         )
 
         LazyColumn(Modifier.weight(1f, fill = false)) {
-            items(items, key = { it.filePath }) { item ->
-                val isSelected = item.filePath in selected
+            items(items, key = { it.id }) { item ->
+                val isSelected = item.id in selected
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .clickable {
-                            selected = if (isSelected) selected - item.filePath
-                            else selected + item.filePath
+                            selected = if (isSelected) selected - item.id
+                            else selected + item.id
                         }
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -126,7 +127,7 @@ fun ItemPickerSheet(
             }
         }
         Button(
-            onClick = { onConfirm(name.trim(), items.filter { it.filePath in selected }) },
+            onClick = { onConfirm(name.trim(), selected.toList()) },
             enabled = name.isNotBlank() && selected.isNotEmpty(),
             modifier = Modifier.padding(16.dp)
         ) { Text("Create") }
@@ -199,10 +200,14 @@ fun CollectionCover(items: List<LibraryItem>) {
 
 
 @Composable
-fun CollectionCard(collection: ItemCollection, onClick: () -> Unit) {
+fun CollectionCard(collection: ItemCollection, allItems: List<LibraryItem>, onClick: () -> Unit) {
+    val items = remember(collection, allItems) {
+        allItems.filter { it.id in collection.itemIds }
+    }
+
     Card(onClick = onClick, modifier = Modifier.width(140.dp)) {
         Column {
-            CollectionCover(collection.items)
+            CollectionCover(items)
             Text(
                 collection.name,
                 modifier = Modifier.padding(8.dp),
