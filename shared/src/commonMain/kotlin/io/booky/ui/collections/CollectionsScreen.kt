@@ -44,6 +44,7 @@ import coil3.compose.AsyncImage
 import io.booky.model.ItemCollection
 import io.booky.model.LibraryItem
 import java.io.File
+import java.util.UUID
 
 @Composable
 fun CollectionsContent(
@@ -82,7 +83,7 @@ fun CollectionList(
             onDismiss = { showPicker = false },
             onConfirm = { name, selected ->
                 showPicker = false
-                onCollectionCreate(ItemCollection(name = name, itemIds = selected))
+                onCollectionCreate(ItemCollection(id= UUID.randomUUID().toString(), name = name, itemIds = selected))
             }
         )
     }

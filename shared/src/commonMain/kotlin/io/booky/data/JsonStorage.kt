@@ -29,8 +29,6 @@ object JsonStorage : LibraryStorage<LibraryItem> {
             LibraryItem.serializer()),
             items)
 
-        val tempFile = File(file.parentFile, file.name + ".tmp")
-        tempFile.writeText(text)
-        tempFile.renameTo(file) // To avoid losing data if write fails for some reason.
+        writeAtomic(file, text)
     }
 }

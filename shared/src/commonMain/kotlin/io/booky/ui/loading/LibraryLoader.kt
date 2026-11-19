@@ -14,11 +14,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import io.booky.data.CollectionStorage
 import io.booky.data.JsonStorage
 import io.booky.data.loadLibrary
 import io.booky.model.ItemCollection
@@ -26,11 +28,13 @@ import io.booky.model.LibraryItem
 import io.booky.ui.ScreenSelector
 import io.booky.ui.navigation.Destination
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
 fun LaunchApp(currentFolder: String) {
+    val scope = rememberCoroutineScope()
     var loadingProgress by remember { mutableStateOf<Float?>(0f) }
     var destination by remember {mutableStateOf(Destination.Library)}
     var books by remember { mutableStateOf(emptyList<LibraryItem>()) }
@@ -40,6 +44,7 @@ fun LaunchApp(currentFolder: String) {
     LaunchedEffect(currentFolder){
         loadingProgress = 0f
 
+        itemCollections = CollectionStorage.loadAll()
         val saved = JsonStorage.loadAll().associateBy { it.id } // Get the saved on file first, if any.
         val scanned = loadLibrary(File(currentFolder)){
                 done, total -> loadingProgress = if (total == 0) 1f else done / total.toFloat()
@@ -58,7 +63,10 @@ fun LaunchApp(currentFolder: String) {
             itemCollections,
             destination,
             {destination = it},
-            {newCollection -> itemCollections = itemCollections + newCollection}
+            { newCollection ->
+                itemCollections = itemCollections + newCollection
+                scope.launch(Dispatchers.IO) { CollectionStorage.saveAll(itemCollections) }
+            }
             )
     }
     else{
