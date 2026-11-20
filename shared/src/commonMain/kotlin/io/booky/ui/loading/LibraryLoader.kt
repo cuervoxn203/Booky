@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import io.booky.data.CollectionStorage
 import io.booky.data.JsonStorage
 import io.booky.data.loadLibrary
-import io.booky.model.ItemCollection
+import io.booky.model.CollectionManager
 import io.booky.model.LibraryItem
 import io.booky.ui.ScreenSelector
 import io.booky.ui.navigation.Destination
@@ -35,16 +35,20 @@ import java.io.File
 @Composable
 fun LaunchApp(currentFolder: String) {
     val scope = rememberCoroutineScope()
+    val collectionManager = remember {
+        CollectionManager { list ->
+            scope.launch(Dispatchers.IO) { CollectionStorage.saveAll(list) }
+        }
+    }
     var loadingProgress by remember { mutableStateOf<Float?>(0f) }
     var destination by remember {mutableStateOf(Destination.Library)}
     var books by remember { mutableStateOf(emptyList<LibraryItem>()) }
-    var itemCollections by remember { mutableStateOf(emptyList<ItemCollection>())}
 
     // Send the loading to another thread. Only show the main screen when it's done.
     LaunchedEffect(currentFolder){
         loadingProgress = 0f
 
-        itemCollections = CollectionStorage.loadAll()
+        collectionManager.load(CollectionStorage.loadAll())
         val saved = JsonStorage.loadAll().associateBy { it.id } // Get the saved on file first, if any.
         val scanned = loadLibrary(File(currentFolder)){
                 done, total -> loadingProgress = if (total == 0) 1f else done / total.toFloat()
@@ -60,13 +64,9 @@ fun LaunchApp(currentFolder: String) {
     if (loadingProgress == null){
         ScreenSelector(
             books,
-            itemCollections,
+            collectionManager,
             destination,
             {destination = it},
-            { newCollection ->
-                itemCollections = itemCollections + newCollection
-                scope.launch(Dispatchers.IO) { CollectionStorage.saveAll(itemCollections) }
-            }
             )
     }
     else{

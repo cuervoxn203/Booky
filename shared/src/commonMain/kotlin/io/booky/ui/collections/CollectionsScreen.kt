@@ -22,9 +22,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +37,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +50,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.booky.model.CollectionManager
 import io.booky.model.ItemCollection
 import io.booky.model.LibraryItem
 import io.booky.ui.library.LibraryItemCard
@@ -54,21 +60,21 @@ import java.util.UUID
 @Composable
 fun CollectionsContent(
     libraryItems: List<LibraryItem>,
-    itemCollections: List<ItemCollection>,
+    collectionManager: CollectionManager,
     onItemClick: (LibraryItem) -> Unit,
-    onCollectionCreate: (ItemCollection) -> Unit,
     ){
     var openCollectionId by remember { mutableStateOf<String?>(null) }
-    val openCollection = itemCollections.find { it.id == openCollectionId }
+    val openCollection = collectionManager.collections.find { it.id == openCollectionId }
 
     if (openCollection == null) {
         CollectionList(
             libraryItems,
-            itemCollections,
-            onCollectionCreate,
+            collectionManager.collections,
+            collectionManager::add,
             onCollectionClick = {openCollectionId = it.id})
     } else{
         CollectionDetail(
+            collectionManager = collectionManager,
             openCollection,
             libraryItems,
             onItemClick,
@@ -80,6 +86,7 @@ fun CollectionsContent(
 
 @Composable
 fun CollectionDetail(
+    collectionManager: CollectionManager,
     collection: ItemCollection,
     allItems: List<LibraryItem>,
     onItemClick: (LibraryItem) -> Unit,
@@ -88,6 +95,10 @@ fun CollectionDetail(
     val items = remember(collection, allItems) {
         allItems.filter { it.id in collection.itemIds }
     }
+    var menuOpen by remember { mutableStateOf(false) }
+    var showRename by remember { mutableStateOf(false) }
+    var showEdit by remember { mutableStateOf(false) }
+    var showDelete by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -96,6 +107,16 @@ fun CollectionDetail(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions= {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "More Options")
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(text = { Text("Rename") }, onClick = { menuOpen = false; showRename = true })
+                        DropdownMenuItem(text = { Text("Edit Content") }, onClick = { menuOpen = false; showEdit = true })
+                        DropdownMenuItem(text = { Text("Delete") }, onClick = { menuOpen = false; showDelete = true })
                     }
                 }
             )
@@ -113,6 +134,71 @@ fun CollectionDetail(
             }
         }
     }
+    if (showRename) {
+        RenameDialog(
+            currentName = collection.name,
+            onDismiss = { showRename = false },
+            onConfirm = { newName ->
+                collectionManager.update(collection.copy(name = newName))
+                showRename = false
+            }
+        )
+    }
+
+    if (showEdit) {
+        ItemPickerSheet(
+            items = allItems,
+            initialName = collection.name,
+            initialSelected = collection.itemIds.toSet(),
+            confirmLabel = "Save",
+            onDismiss = { showEdit = false },
+            onConfirm = { newName, newIds ->
+                collectionManager.update(collection.copy(name = newName, itemIds = newIds))
+                showEdit = false
+            }
+        )
+    }
+
+    if (showDelete) {
+        AlertDialog(
+            onDismissRequest = { showDelete = false },
+            title = { Text("Delete collection?") },
+            text = { Text("The items stay in your library.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDelete = false
+                    collectionManager.delete(collection)
+                    onBack()
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { showDelete = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+
+@Composable
+fun RenameDialog(currentName: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var name by remember { mutableStateOf(currentName) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Rename collection") },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                singleLine = true
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(name.trim()) },
+                enabled = name.isNotBlank()
+            ) { Text("Rename") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 
@@ -154,10 +240,13 @@ fun CollectionList(
 fun ItemPickerSheet(
     items: List<LibraryItem>,
     onDismiss: () -> Unit,
-    onConfirm: (String, List<String>) -> Unit
+    onConfirm: (String, List<String>) -> Unit,
+    initialName: String = "",
+    initialSelected: Set<String> = emptySet(),
+    confirmLabel: String = "Create"
 ) {
-    var selected by remember { mutableStateOf(setOf<String>()) }  // file paths
-    var name by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf(initialSelected) }
+    var name by remember { mutableStateOf(initialName) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         OutlinedTextField(
@@ -190,7 +279,7 @@ fun ItemPickerSheet(
             onClick = { onConfirm(name.trim(), selected.toList()) },
             enabled = name.isNotBlank() && selected.isNotEmpty(),
             modifier = Modifier.padding(16.dp)
-        ) { Text("Create") }
+        ) { Text(confirmLabel) }
     }
 }
 

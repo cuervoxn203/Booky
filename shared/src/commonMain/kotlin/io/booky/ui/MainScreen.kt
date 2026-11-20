@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.booky.data.JsonStorage
+import io.booky.model.CollectionManager
 import io.booky.model.ItemCollection
 import io.booky.model.LibraryItem
 import io.booky.ui.collections.CollectionsContent
@@ -20,10 +21,9 @@ import io.booky.ui.settings.SettingsContent
 @Composable
 fun ScreenSelector(
     libraryItems: List<LibraryItem>,
-    itemCollections: List<ItemCollection>,
+    collectionManager: CollectionManager,
     destination: Destination,
     onDestinationChange: (Destination) -> Unit,
-    onCollectionCreate: (ItemCollection) -> Unit,
     ) {
     var selectedBook by remember { mutableStateOf<LibraryItem?>(null) }
     val item = selectedBook
@@ -36,9 +36,8 @@ fun ScreenSelector(
                     Destination.Library -> LibraryContent(libraryItems, onItemClick = { selectedBook = it })
                     Destination.Collections -> CollectionsContent(
                         libraryItems,
-                        itemCollections,
+                        collectionManager,
                         onItemClick = { selectedBook = it },
-                        onCollectionCreate = onCollectionCreate
                     )
                     Destination.Settings -> SettingsContent(libraryItems)
                 }
