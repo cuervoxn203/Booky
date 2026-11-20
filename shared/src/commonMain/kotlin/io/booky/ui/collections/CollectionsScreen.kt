@@ -20,16 +20,20 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.booky.model.ItemCollection
 import io.booky.model.LibraryItem
+import io.booky.ui.library.LibraryItemCard
 import java.io.File
 import java.util.UUID
 
@@ -53,7 +58,61 @@ fun CollectionsContent(
     onItemClick: (LibraryItem) -> Unit,
     onCollectionCreate: (ItemCollection) -> Unit,
     ){
-    CollectionList(libraryItems, itemCollections, onItemClick, onCollectionCreate)
+    var openCollectionId by remember { mutableStateOf<String?>(null) }
+    val openCollection = itemCollections.find { it.id == openCollectionId }
+
+    if (openCollection == null) {
+        CollectionList(
+            libraryItems,
+            itemCollections,
+            onCollectionCreate,
+            onCollectionClick = {openCollectionId = it.id})
+    } else{
+        CollectionDetail(
+            openCollection,
+            libraryItems,
+            onItemClick,
+            onBack = { openCollectionId = null },
+        )
+    }
+}
+
+
+@Composable
+fun CollectionDetail(
+    collection: ItemCollection,
+    allItems: List<LibraryItem>,
+    onItemClick: (LibraryItem) -> Unit,
+    onBack: () -> Unit
+) {
+    val items = remember(collection, allItems) {
+        allItems.filter { it.id in collection.itemIds }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(collection.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(150.dp),
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(padding)
+        ) {
+            items(items, key = { it.id }) { item ->
+                LibraryItemCard(item, onClick = { onItemClick(item) })
+            }
+        }
+    }
 }
 
 
@@ -61,8 +120,8 @@ fun CollectionsContent(
 fun CollectionList(
     items: List<LibraryItem>,
     itemCollections: List<ItemCollection>,
-    onItemClick: (LibraryItem) -> Unit,
-    onCollectionCreate: (ItemCollection) -> Unit) {
+    onCollectionCreate: (ItemCollection) -> Unit,
+    onCollectionClick: (ItemCollection) -> Unit){
     var showPicker by remember { mutableStateOf(false) }
 
     LazyVerticalGrid(
@@ -74,7 +133,7 @@ fun CollectionList(
         item { CollectionAddCard(onClick = {showPicker = true}) }
 
         items(itemCollections, key = { it.id })
-        { itemCollection -> CollectionCard(itemCollection,items, onClick = {})}
+        { itemCollection -> CollectionCard(itemCollection,items, onClick = {onCollectionClick(itemCollection)})}
     }
 
     if (showPicker) {
