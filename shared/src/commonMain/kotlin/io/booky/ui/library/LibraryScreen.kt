@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -41,6 +43,9 @@ import coil3.compose.AsyncImage
 import io.booky.manager.LibraryManager
 import io.booky.model.Book
 import io.booky.model.LibraryItem
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.path
 import java.io.File
 
 
@@ -112,24 +117,70 @@ fun LibraryItemCard(item: LibraryItem, libraryManager: LibraryManager, onClick: 
 fun EditItemDialog(item: LibraryItem, onDismiss: () -> Unit, onConfirm: (LibraryItem) -> Unit) {
     var title by remember { mutableStateOf(item.customTitle ?: item.title ?: "") }
     var author by remember { mutableStateOf((item as? Book)?.let { it.customAuthor ?: it.author } ?: "") }
+    var customCover by remember { mutableStateOf(item.customCover) }
+
+    val coverPicker = rememberFilePickerLauncher(type = FileKitType.Image) { file ->
+        if (file != null) customCover = file.path
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Edit details") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Cover preview: the custom one if there is one, otherwise the original
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .width(80.dp)
+                            .aspectRatio(2f / 3f)
+                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(title.firstOrNull()?.uppercase() ?: "?")
+                        (customCover ?: item.coverPath)?.let { path ->
+                            AsyncImage(
+                                model = File(path),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                    Column(Modifier.padding(start = 16.dp)) {
+                        TextButton(onClick = { coverPicker.launch() }) { Text("Change cover") }
+                        if (customCover != null) {
+                            TextButton(onClick = { customCover = null }) { Text("Reset cover") }
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Title") },
-                    singleLine = true
+                    singleLine = true,
+                    trailingIcon = {
+                        if (title != (item.title ?: "")) {
+                            IconButton(onClick = { title = item.title ?: "" }) {
+                                Icon(Icons.Default.Refresh, contentDescription = "Reset title")
+                            }
+                        }
+                    }
                 )
                 if (item is Book) {
                     OutlinedTextField(
                         value = author,
                         onValueChange = { author = it },
                         label = { Text("Author") },
-                        singleLine = true
+                        singleLine = true,
+                        trailingIcon = {
+                            if (author != (item.author ?: "")) {
+                                IconButton(onClick = { author = item.author ?: "" }) {
+                                    Icon(Icons.Default.Refresh, contentDescription = "Reset author")
+                                }
+                            }
+                        }
                     )
                 }
             }
@@ -140,9 +191,10 @@ fun EditItemDialog(item: LibraryItem, onDismiss: () -> Unit, onConfirm: (Library
                     val updated = when (item) {
                         is Book -> item.copy(
                             customTitle = title.trim().takeIf { it != item.title },
-                            customAuthor = author.trim().takeIf { it.isNotBlank() && it != item.author }
+                            customAuthor = author.trim().takeIf { it.isNotBlank() && it != item.author },
+                            customCover = customCover
                         )
-                        else -> item // no other types yet
+                        else -> item
                     }
                     onConfirm(updated)
                 },
@@ -195,15 +247,15 @@ fun LibraryItemCover(item: LibraryItem) {
     ) {
         // Placeholder letter first, so it shows while loading or if the image fails
         Text(
-            text = item.title?.firstOrNull()?.uppercase() ?: "?",
+            text = item.displayTitle.firstOrNull()?.uppercase() ?: "?",
             style = MaterialTheme.typography.displayMedium
         )
 
         // Cover on top, only if the book has one
-        item.coverPath?.let { path ->
+        item.displayCover?.let { path ->
             AsyncImage(
                 model = File(path),
-                contentDescription = item.title,
+                contentDescription = item.displayTitle,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )

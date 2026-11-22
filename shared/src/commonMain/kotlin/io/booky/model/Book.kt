@@ -10,6 +10,7 @@ data class Book (
     override val format: String,
     override val coverPath: String? = null,
     override var customTitle: String? = null,
+    override var customCover: String? = null,
     val author: String?,
     var customAuthor: String? = null,
     var savedPosition: ReadingPosition? = null,
