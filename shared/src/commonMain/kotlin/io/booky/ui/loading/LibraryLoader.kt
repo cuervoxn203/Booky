@@ -23,13 +23,12 @@ import androidx.compose.ui.unit.dp
 import io.booky.data.CollectionStorage
 import io.booky.data.JsonStorage
 import io.booky.data.loadLibrary
-import io.booky.model.CollectionManager
-import io.booky.model.LibraryItem
+import io.booky.manager.CollectionManager
+import io.booky.manager.LibraryManager
 import io.booky.ui.ScreenSelector
 import io.booky.ui.navigation.Destination
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
@@ -40,33 +39,40 @@ fun LaunchApp(currentFolder: String) {
             scope.launch(Dispatchers.IO) { CollectionStorage.saveAll(list) }
         }
     }
+    val libraryManager = remember {
+        LibraryManager { list ->
+        scope.launch(Dispatchers.IO) { JsonStorage.saveAll(list) }
+        }
+    }
+
     var loadingProgress by remember { mutableStateOf<Float?>(0f) }
     var destination by remember {mutableStateOf(Destination.Library)}
-    var books by remember { mutableStateOf(emptyList<LibraryItem>()) }
 
     // Send the loading to another thread. Only show the main screen when it's done.
     LaunchedEffect(currentFolder){
         loadingProgress = 0f
 
         collectionManager.load(CollectionStorage.loadAll())
+
         val saved = JsonStorage.loadAll().associateBy { it.id } // Get the saved on file first, if any.
+
+        // This reads system files directly. Not the save file. So we don't use the load() from the manager.
         val scanned = loadLibrary(File(currentFolder)){
                 done, total -> loadingProgress = if (total == 0) 1f else done / total.toFloat()
         }
-        books = scanned.map { saved[it.id] ?: it } // We merge so it doesn't overwrite the saved.
-        // Save the file back (For any new books detected)
-        withContext(Dispatchers.IO) {
-            JsonStorage.saveAll(books)
-        }
+
+        val merged = scanned.map { saved[it.id] ?: it } // We merge so it doesn't overwrite the saved.
+        libraryManager.replaceAll(merged) // Save the file back (For any new books detected)
+
         loadingProgress = null
     }
 
     if (loadingProgress == null){
         ScreenSelector(
-            books,
+            libraryManager,
             collectionManager,
             destination,
-            {destination = it},
+            onDestinationChange= {destination = it},
             )
     }
     else{

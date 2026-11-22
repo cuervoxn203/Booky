@@ -50,7 +50,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import io.booky.model.CollectionManager
+import io.booky.manager.CollectionManager
 import io.booky.model.ItemCollection
 import io.booky.model.LibraryItem
 import io.booky.ui.library.LibraryItemCard
@@ -64,12 +64,12 @@ fun CollectionsContent(
     onItemClick: (LibraryItem) -> Unit,
     ){
     var openCollectionId by remember { mutableStateOf<String?>(null) }
-    val openCollection = collectionManager.collections.find { it.id == openCollectionId }
+    val openCollection = collectionManager.items.find { it.id == openCollectionId }
 
     if (openCollection == null) {
         CollectionList(
             libraryItems,
-            collectionManager.collections,
+            collectionManager.items,
             collectionManager::add,
             onCollectionClick = {openCollectionId = it.id})
     } else{

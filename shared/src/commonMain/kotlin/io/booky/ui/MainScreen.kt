@@ -7,8 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.booky.data.JsonStorage
-import io.booky.model.CollectionManager
-import io.booky.model.ItemCollection
+import io.booky.manager.CollectionManager
+import io.booky.manager.LibraryManager
 import io.booky.model.LibraryItem
 import io.booky.ui.collections.CollectionsContent
 import io.booky.ui.components.AppHeader
@@ -20,7 +20,7 @@ import io.booky.ui.settings.SettingsContent
 
 @Composable
 fun ScreenSelector(
-    libraryItems: List<LibraryItem>,
+    libraryManager: LibraryManager,
     collectionManager: CollectionManager,
     destination: Destination,
     onDestinationChange: (Destination) -> Unit,
@@ -30,16 +30,16 @@ fun ScreenSelector(
 
     if (item == null) {
         Column {
-            AppHeader(libraryItems.count())
+            AppHeader(libraryManager.items.count())
             AppNavigation(destination, onDestinationChange) { destination ->
                 when (destination) {
-                    Destination.Library -> LibraryContent(libraryItems, onItemClick = { selectedBook = it })
+                    Destination.Library -> LibraryContent(libraryManager.items, onItemClick = { selectedBook = it })
                     Destination.Collections -> CollectionsContent(
-                        libraryItems,
+                        libraryManager.items,
                         collectionManager,
                         onItemClick = { selectedBook = it },
                     )
-                    Destination.Settings -> SettingsContent(libraryItems)
+                    Destination.Settings -> SettingsContent(libraryManager.items)
                 }
             }
 
@@ -47,11 +47,11 @@ fun ScreenSelector(
     }
     else {
         ReaderScreen(
-            libraryItems, // For periodical saves, give the reader all the states.
+            libraryManager.items, // For periodical saves, give the reader all the states.
             item,
             onBack = {
                 selectedBook = null
-                JsonStorage.saveAll(libraryItems) // Save the state the book was left off when closed.
+                JsonStorage.saveAll(libraryManager.items) // Save the state the book was left off when closed.
             }
         )
     }
