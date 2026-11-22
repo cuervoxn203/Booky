@@ -36,7 +36,7 @@ suspend fun loadLibrary(
                     parsed.title,
                     "epub",
                     findCover(zip, id, parsed.coverInfo),
-                    parsed.author,
+                    author = parsed.author,
                 )
             }
         }.getOrNull()

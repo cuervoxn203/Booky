@@ -91,7 +91,7 @@ fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit
                 exit = slideOutVertically { -it } + fadeOut()
             ) {
                 ReaderTopBar(
-                    title = item.title ?: "Untitled",
+                    title = item.displayTitle,
                     viewerIcon = viewerType.icon,
                     onBack = onBack,
                     onNextViewer = {

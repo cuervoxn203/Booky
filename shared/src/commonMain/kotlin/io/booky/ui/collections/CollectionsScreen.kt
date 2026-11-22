@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.booky.manager.CollectionManager
+import io.booky.manager.LibraryManager
 import io.booky.model.ItemCollection
 import io.booky.model.LibraryItem
 import io.booky.ui.library.LibraryItemCard
@@ -59,7 +60,7 @@ import java.util.UUID
 
 @Composable
 fun CollectionsContent(
-    libraryItems: List<LibraryItem>,
+    libraryManager: LibraryManager,
     collectionManager: CollectionManager,
     onItemClick: (LibraryItem) -> Unit,
     ){
@@ -68,7 +69,7 @@ fun CollectionsContent(
 
     if (openCollection == null) {
         CollectionList(
-            libraryItems,
+            libraryManager.items,
             collectionManager.items,
             collectionManager::add,
             onCollectionClick = {openCollectionId = it.id})
@@ -76,7 +77,7 @@ fun CollectionsContent(
         CollectionDetail(
             collectionManager = collectionManager,
             openCollection,
-            libraryItems,
+            libraryManager,
             onItemClick,
             onBack = { openCollectionId = null },
         )
@@ -88,10 +89,11 @@ fun CollectionsContent(
 fun CollectionDetail(
     collectionManager: CollectionManager,
     collection: ItemCollection,
-    allItems: List<LibraryItem>,
+    libraryManager: LibraryManager,
     onItemClick: (LibraryItem) -> Unit,
     onBack: () -> Unit
 ) {
+    val allItems = libraryManager.items
     val items = remember(collection, allItems) {
         allItems.filter { it.id in collection.itemIds }
     }
@@ -130,7 +132,7 @@ fun CollectionDetail(
             modifier = Modifier.padding(padding)
         ) {
             items(items, key = { it.id }) { item ->
-                LibraryItemCard(item, onClick = { onItemClick(item) })
+                LibraryItemCard(item, libraryManager, onClick = { onItemClick(item) })
             }
         }
     }

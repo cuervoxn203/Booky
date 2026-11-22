@@ -33,9 +33,9 @@ fun ScreenSelector(
             AppHeader(libraryManager.items.count())
             AppNavigation(destination, onDestinationChange) { destination ->
                 when (destination) {
-                    Destination.Library -> LibraryContent(libraryManager.items, onItemClick = { selectedBook = it })
+                    Destination.Library -> LibraryContent(libraryManager, onItemClick = { selectedBook = it })
                     Destination.Collections -> CollectionsContent(
-                        libraryManager.items,
+                        libraryManager,
                         collectionManager,
                         onItemClick = { selectedBook = it },
                     )

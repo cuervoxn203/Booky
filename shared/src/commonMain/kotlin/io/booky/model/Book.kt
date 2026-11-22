@@ -9,9 +9,12 @@ data class Book (
     override val title: String?,
     override val format: String,
     override val coverPath: String? = null,
+    override var customTitle: String? = null,
     val author: String?,
+    var customAuthor: String? = null,
     var savedPosition: ReadingPosition? = null,
     var savedPercentage: Float = 0f
 ) : LibraryItem{
     override fun savedProgress(): String = savedPosition?.paragraphId ?: "" // Maybe we don't need this. Most items can have a percentage instead.
+    val displayAuthor get() = customAuthor ?: author ?: "Unknown"
 }
