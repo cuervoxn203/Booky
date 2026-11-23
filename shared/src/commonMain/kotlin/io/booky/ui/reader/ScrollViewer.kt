@@ -1,5 +1,7 @@
 package io.booky.ui.reader
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -13,13 +15,23 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import io.booky.model.ReaderParagraph
 import io.booky.model.ReadingPosition
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 object ScrollViewer : BookViewer {
 
@@ -41,8 +53,31 @@ object ScrollViewer : BookViewer {
 
     @Composable
     private fun ParagraphList(content: List<ReaderParagraph>, listState: LazyListState) {
+        val scope = rememberCoroutineScope()
+        val focusRequester = remember { FocusRequester() }
+
+        LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
         LazyColumn(
-            modifier = Modifier.widthIn(max = 720.dp).fillMaxHeight(),
+            modifier = Modifier
+                .widthIn(max = 720.dp)
+                .fillMaxHeight()
+                .focusRequester(focusRequester)
+                .focusable()
+                .onKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    when (event.key) {
+                        Key.DirectionDown -> {
+                            scope.launch { listState.animateScrollBy(100f) }
+                            true
+                        }
+                        Key.DirectionUp -> {
+                            scope.launch { listState.animateScrollBy(-100f) }
+                            true
+                        }
+                        else -> false
+                    }
+                },
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             state = listState

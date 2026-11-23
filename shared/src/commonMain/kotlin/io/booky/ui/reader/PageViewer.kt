@@ -5,9 +5,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -34,6 +36,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -87,23 +96,45 @@ object PageViewer : BookViewer {
 
 
     @Composable
-    private fun BoxScope.PagerContent(
+    private fun PagerContent(
         pages: List<List<ReaderParagraph>>,
         styles: List<TextStyle>,
         startPosition: ReadingPosition?,
         onPositionChange: (ReadingPosition) -> Unit,
         pageWidth: Dp,
         isHovered: Boolean,
-    ){
+    ) {
         // Find the page that contains the saved paragraph
         val startPage = pages.indexOfFirst { page -> page.any { it.id == startPosition?.paragraphId } }
         val scope = rememberCoroutineScope()
         val pagerState = rememberPagerState(initialPage = startPage.coerceAtLeast(0)) { pages.size }
+        val focusRequester = remember { FocusRequester() }
 
+        LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-        Pager(pages, pagerState, styles, onPositionChange, pageWidth)
-
-        if (isDesktop) DesktopNavigation(scope, pagerState, isHovered)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .focusRequester(focusRequester)
+                .focusable()
+                .onKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    when (event.key) {
+                        Key.DirectionRight -> {
+                            scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                            true
+                        }
+                        Key.DirectionLeft -> {
+                            scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                            true
+                        }
+                        else -> false
+                    }
+                }
+        ) {
+            Pager(pages, pagerState, styles, onPositionChange, pageWidth)
+            if (isDesktop) DesktopNavigation(scope, pagerState, isHovered)
+        }
     }
 
 
