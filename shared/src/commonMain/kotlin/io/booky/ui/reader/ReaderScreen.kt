@@ -36,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.booky.data.AppSettings
 import io.booky.reader.ProgressCalculator
 import io.booky.model.Book
 import io.booky.data.JsonStorage
@@ -54,7 +55,7 @@ fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit
     PeriodicalSavingEffect(item, items)
 
     val paragraphs = rememberParagraphs(item)
-    var viewerType by remember { mutableStateOf(ReaderViewerType.Scroll) }
+    val viewerType = AppSettings.readerType
     var showBars by remember { mutableStateOf(false) }
 
     if (paragraphs == null) {
@@ -96,7 +97,7 @@ fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit
                     onBack = onBack,
                     onNextViewer = {
                         val all = ReaderViewerType.entries
-                        viewerType = all[(viewerType.ordinal + 1) % all.size]
+                        AppSettings.readerType = all[(viewerType.ordinal + 1) % all.size]
                     }
                 )
             }

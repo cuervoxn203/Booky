@@ -12,17 +12,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.booky.data.AppSettings
 import io.booky.data.JsonStorage
 import io.booky.model.LibraryItem
+import io.booky.reader.ReaderViewerType
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.openDirectoryPicker
 import io.github.vinceglb.filekit.path
@@ -59,6 +56,18 @@ fun SettingsContent(items: List<LibraryItem>) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RadioButton(selected = AppSettings.themeMode == option, onClick = { AppSettings.themeMode = option })
+                Text(option.label)
+            }
+        }
+
+        SettingsSection("Reader")
+        Text("Default reader", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        ReaderViewerType.entries.forEach { option ->
+            Row(
+                Modifier.fillMaxWidth().clickable { AppSettings.readerType = option }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = AppSettings.readerType == option, onClick = { AppSettings.readerType = option })
                 Text(option.label)
             }
         }
