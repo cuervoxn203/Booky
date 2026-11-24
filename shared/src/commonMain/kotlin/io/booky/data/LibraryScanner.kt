@@ -1,7 +1,8 @@
 package io.booky.data
 
-import io.booky.epub.EpubParser
+import io.booky.parser.epub.EpubParser
 import io.booky.model.Book
+import io.booky.parser.pdf.PDFParser
 import io.booky.util.contentHash
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -11,7 +12,11 @@ import java.util.zip.ZipFile
 
 fun readFolder(folder: File): List<File> = folder.walkTopDown() // We need to visit every directory
     .onFail { file, e -> println("Can't read $file: ${e.message}") }
-    .filter { it.isFile && it.extension.equals("epub", ignoreCase = true) } // We only want epubs for now.
+    .filter {
+        it.isFile &&
+                ( it.extension.equals("epub", ignoreCase = true)
+                        || it.extension.equals("pdf", ignoreCase = true) )
+    }
     .toList()
 
 suspend fun loadLibrary(
@@ -25,20 +30,36 @@ suspend fun loadLibrary(
     files.mapIndexedNotNull { index, file ->
         ensureActive()
         val id = file.contentHash()
+        onProgress(index + 1, total)
 
-        runCatching {
-            ZipFile(file.absolutePath).use { zip ->
-                onProgress(index + 1, total)
-                val parsed = EpubParser.parseEpub(file.absolutePath, zip)
+        when (file.extension.lowercase()) {
+            "epub" -> runCatching {
+                ZipFile(file.absolutePath).use { zip ->
+                    val parsed = EpubParser.parseEpub(file.absolutePath, zip)
+                    Book(
+                        id,
+                        file.absolutePath,
+                        parsed.title,
+                        "epub",
+                        findCover(zip, id, parsed.coverInfo),
+                        author = parsed.author,
+                    )
+                }
+            }.getOrNull()
+
+            "pdf" -> runCatching {
+                val pdf = PDFParser.extractData(file, id)
                 Book(
                     id,
                     file.absolutePath,
-                    parsed.title,
-                    "epub",
-                    findCover(zip, id, parsed.coverInfo),
-                    author = parsed.author,
+                    pdf.title?.takeIf { it.isNotBlank() } ?: file.nameWithoutExtension,
+                    "pdf",
+                    pdf.coverPath,
+                    author = pdf.author,
                 )
-            }
-        }.getOrNull()
+            }.getOrNull()
+
+            else -> null
+        }
     }
 }

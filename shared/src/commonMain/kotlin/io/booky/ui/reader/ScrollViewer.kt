@@ -4,6 +4,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import io.booky.model.ReaderParagraph
 import io.booky.model.ReadingPosition
@@ -38,16 +40,82 @@ object ScrollViewer : BookViewer {
 
     @Composable
     override fun Show(
+        content: ReaderContent,
+        startPosition: ReadingPosition?,
+        onPositionChange: (ReadingPosition) -> Unit
+    ) {
+        when (content) {
+            is ReaderContent.Pdf -> ShowPdf(content, startPosition, onPositionChange)
+            is ReaderContent.Text -> ShowText(content.paragraphs, startPosition, onPositionChange)
+        }
+    }
+
+    @Composable
+    private fun ShowText(
         content: List<ReaderParagraph>,
         startPosition: ReadingPosition?,
         onPositionChange: (ReadingPosition) -> Unit
     ) {
-        val startIndex = content.indexOfFirst { it.id == startPosition?.paragraphId }
+        val startIndex = content.indexOfFirst { it.id == startPosition?.anchor }
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = startIndex.coerceAtLeast(0))
 
-        RestorePosition(content, startPosition, listState)
+        RestorePosition(startIndex, startPosition, listState)
         ReportPosition(listState, onPositionChange)
         ParagraphList(content, listState)
+    }
+
+
+    @Composable
+    private fun ShowPdf(pdf: ReaderContent.Pdf, start: ReadingPosition?, onChange: (ReadingPosition) -> Unit) {
+        val startPage = start?.anchor?.toIntOrNull() ?: 0
+        val listState = rememberLazyListState(initialFirstVisibleItemIndex = startPage)
+        RestorePosition(startPage, start, listState)
+
+        LaunchedEffect(listState) {
+            snapshotFlow {
+                listState.layoutInfo.visibleItemsInfo.firstOrNull()?.let {
+                    ReadingPosition(
+                        it.index.toString(),
+                        listState.firstVisibleItemScrollOffset / it.size.coerceAtLeast(1).toFloat()
+                    )
+                }
+            }.filterNotNull().collect(onChange)
+        }
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.widthIn(max = 720.dp).fillMaxHeight().arrowKeyScroll(listState),
+            contentPadding = PaddingValues(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),   // the gap between pages
+        ) {
+            items(pdf.doc.numberOfPages) { index ->
+                PdfPage(
+                    pdf, index,
+                    Modifier.fillMaxWidth().aspectRatio(pdf.aspectRatios[index]),
+                    ContentScale.FillWidth
+                )
+            }
+        }
+    }
+
+
+    @Composable
+    private fun Modifier.arrowKeyScroll(listState: LazyListState): Modifier {
+        val scope = rememberCoroutineScope()
+        val focusRequester = remember { FocusRequester() }
+        LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
+        return this
+            .focusRequester(focusRequester)
+            .focusable()
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                when (event.key) {
+                    Key.DirectionDown -> { scope.launch { listState.animateScrollBy(100f) }; true }
+                    Key.DirectionUp -> { scope.launch { listState.animateScrollBy(-100f) }; true }
+                    else -> false
+                }
+            }
     }
 
 
@@ -95,15 +163,9 @@ object ScrollViewer : BookViewer {
 
 
     @Composable
-    private fun RestorePosition(
-        content: List<ReaderParagraph>,
-        start: ReadingPosition?,
-        listState: LazyListState
-    ) {
-        LaunchedEffect(content) {
-            if (start == null) return@LaunchedEffect
-            val index = content.indexOfFirst { it.id == start.paragraphId }
-            if (index < 0) return@LaunchedEffect
+    private fun RestorePosition(index: Int, start: ReadingPosition?, listState: LazyListState) {
+        LaunchedEffect(index) {
+            if (start == null || index < 0) return@LaunchedEffect
 
             val size = snapshotFlow {
                 listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.size

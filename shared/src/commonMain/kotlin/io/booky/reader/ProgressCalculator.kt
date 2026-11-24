@@ -10,7 +10,7 @@ class ProgressCalculator(content: List<ReaderParagraph>) {
     private val total = cumulative.last()
 
     fun percentageOf(pos: ReadingPosition): Float {
-        val i = indexById[pos.paragraphId] ?: return 0f
+        val i = indexById[pos.anchor] ?: return 0f
         if (total == 0L) return 0f
         return (cumulative[i] + pos.fraction * lengths[i]) / total
     }

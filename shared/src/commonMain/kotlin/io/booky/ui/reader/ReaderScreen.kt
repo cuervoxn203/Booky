@@ -5,11 +5,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,22 +33,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.booky.data.AppSettings
-import io.booky.reader.ProgressCalculator
 import io.booky.model.Book
 import io.booky.data.JsonStorage
-import io.booky.epub.EpubParser.readParagraphs
+import io.booky.parser.epub.EpubParser.readParagraphs
 import io.booky.model.LibraryItem
 import io.booky.model.ReaderParagraph
 import io.booky.reader.ReaderViewerType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.apache.pdfbox.Loader
+import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 
@@ -54,23 +59,22 @@ import kotlin.time.Duration.Companion.seconds
 fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit) {
     PeriodicalSavingEffect(item, items)
 
-    val paragraphs = rememberParagraphs(item)
+    val content = rememberContent(item)
     val viewerType = AppSettings.readerType
     var showBars by remember { mutableStateOf(false) }
 
-    if (paragraphs == null) {
+    if (content == null) {
         Text("Loading…", Modifier.padding(16.dp))
     } else {
         val start = remember(viewerType) { (item as? Book)?.savedPosition }
-        val calculator = remember(paragraphs) { ProgressCalculator(paragraphs) }
         var percentage by remember { mutableFloatStateOf((item as? Book)?.savedPercentage ?: 0f) }
 
         Box(
             Modifier.fillMaxSize()
                 .pointerInput(Unit) { detectTapGestures { showBars = !showBars } }
         ) {
-            viewerType.viewer.Show(paragraphs, start) { pos ->
-                percentage = calculator.percentageOf(pos)
+            viewerType.viewer.Show(content, start) { pos ->
+                percentage = content.percentageOf(pos)
                 (item as? Book)?.let {
                     it.savedPosition = pos
                     it.savedPercentage = percentage
@@ -153,18 +157,29 @@ fun PeriodicalSavingEffect(item: LibraryItem, items: List<LibraryItem>) {
     }
 }
 
-
 @Composable
-fun rememberParagraphs(item: LibraryItem): List<ReaderParagraph>? {
-    if (item is Book){
-        val paragraphs by produceState<List<ReaderParagraph>?>(null, item) {
-            value = withContext(Dispatchers.IO) {
-                runCatching { readParagraphs(item.filePath) }
-                    .getOrElse { listOf(ReaderParagraph("-1:-1",
-                        AnnotatedString("Couldn't open this book: ${it.message}"))) }
+fun rememberContent(item: LibraryItem): ReaderContent? {
+    if (item !is Book) return null
+    val content by produceState<ReaderContent?>(null, item) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                if (item.format == "pdf") ReaderContent.Pdf(Loader.loadPDF(File(item.filePath)))
+                else ReaderContent.Text(readParagraphs(item.filePath))
+            }.getOrElse {
+                ReaderContent.Text(listOf(ReaderParagraph("-1:-1",
+                    AnnotatedString("Couldn't open this book: ${it.message}"))))
             }
         }
-        return paragraphs
+        awaitDispose { (value as? ReaderContent.Pdf)?.doc?.close() } // close PDF when leaving
     }
-    return null // Leave null for now
+    return content
+}
+
+
+@Composable
+fun PdfPage(pdf: ReaderContent.Pdf, index: Int, modifier: Modifier, contentScale: ContentScale) {
+    val bitmap by produceState<ImageBitmap?>(null, pdf, index) { value = pdf.renderPage(index) }
+    Box(modifier) {
+        bitmap?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = contentScale) }
+    }
 }

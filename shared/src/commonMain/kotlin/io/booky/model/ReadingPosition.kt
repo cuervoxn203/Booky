@@ -1,9 +1,12 @@
 package io.booky.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class ReadingPosition(
-    val paragraphId: String,
-    val fraction: Float = 0f //0 to 1 inside a paragraph
-)
+    @SerialName("paragraphId") val anchor: String, // old JSON key stays
+    val fraction: Float = 0f,
+) {
+    val page: Int get() = anchor.toIntOrNull() ?: 0 // for PDFs; replaces the toIntOrNull repeats
+}

@@ -1,6 +1,6 @@
-package io.booky.epub
+package io.booky.parser.epub
 
-import io.booky.model.ParsedBook
+import io.booky.model.ParsedEpub
 import io.booky.model.ReaderParagraph
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -8,17 +8,18 @@ import org.jsoup.parser.Parser
 import java.io.File
 import java.util.zip.ZipFile
 import io.booky.util.toAnnotated
+import java.net.URI
 
 object EpubParser {
 
 
-    fun parseEpub(filePath: String, zip: ZipFile): ParsedBook{
+    fun parseEpub(filePath: String, zip: ZipFile): ParsedEpub{
         val info = parseInfo(zip, filePath)
         return info
     }
 
 
-    fun parseEpubChapters(info: ParsedBook, zip: ZipFile): List<ReaderParagraph> = buildList {
+    fun parseEpubChapters(info: ParsedEpub, zip: ZipFile): List<ReaderParagraph> = buildList {
         for (id in info.spine) {
             val path = info.manifest[id] ?: continue
 
@@ -42,7 +43,7 @@ object EpubParser {
         }
 
 
-    private fun parseInfo(zip: ZipFile, filePath: String): ParsedBook {
+    private fun parseInfo(zip: ZipFile, filePath: String): ParsedEpub {
         /* Epubs are just zip files and can be handled like it.
         The problem comes from its structure, there's several xml and html files that have different data.
         From the container we need to extract which file has all the info related to the book (chapter order,
@@ -76,7 +77,7 @@ object EpubParser {
 
         val coverInfo = findCover(opf, manifest)
 
-        return ParsedBook(title, author, manifest, spine, coverInfo)
+        return ParsedEpub(title, author, manifest, spine, coverInfo)
     }
 
 
@@ -111,7 +112,7 @@ object EpubParser {
 
     private fun resolvePath(baseDir: String, href: String): String {
         // Utility function to craft actual paths on the system.
-        val rel = runCatching { java.net.URI(href).path }.getOrNull() ?: href.substringBefore('#')
+        val rel = runCatching { URI(href).path }.getOrNull() ?: href.substringBefore('#')
         val parts = ArrayDeque<String>()
         val joined = if (baseDir.isEmpty()) rel else "$baseDir/$rel"
 

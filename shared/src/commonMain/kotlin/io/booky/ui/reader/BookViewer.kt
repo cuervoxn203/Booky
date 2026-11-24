@@ -10,14 +10,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.booky.model.ReaderParagraph
 import io.booky.model.ReadingPosition
 
 interface BookViewer {
 
     @Composable
     fun Show(
-        content: List<ReaderParagraph>,
+        content: ReaderContent,
         startPosition: ReadingPosition?,
         onPositionChange: (ReadingPosition) -> Unit
     )

@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +44,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -65,7 +67,7 @@ object PageViewer : BookViewer {
 
     @Composable
     override fun Show(
-        content: List<ReaderParagraph>,
+        content: ReaderContent,
         startPosition: ReadingPosition?,
         onPositionChange: (ReadingPosition) -> Unit
     ) {
@@ -78,17 +80,10 @@ object PageViewer : BookViewer {
                 .hoverable(interactionSource),
             contentAlignment = Alignment.TopCenter) {
 
-            val pageWidth = minOf(maxWidth, 720.dp) - 48.dp
-            val pageHeight = maxHeight - 32.dp
-            val styles = (0..6).map { readerStyle(it) }
-
-            // Split the book into pages. Redone if the screen size changes.
-            val pages = rememberPages(content, styles, pageWidth, pageHeight)
-            if (pages == null) {
-                Text("Loading…", Modifier.padding(16.dp))
-            } else {
-                key(pages) {
-                    PagerContent(pages, styles, startPosition, onPositionChange, pageWidth, isHovered)
+            when (content){
+                is ReaderContent.Text -> ShowText(content, startPosition, onPositionChange, isHovered)
+                is ReaderContent.Pdf -> {
+                    ShowPdf(content, startPosition, onPositionChange, isHovered)
                 }
             }
         }
@@ -96,20 +91,56 @@ object PageViewer : BookViewer {
 
 
     @Composable
-    private fun PagerContent(
-        pages: List<List<ReaderParagraph>>,
-        styles: List<TextStyle>,
+    private fun ShowPdf(pdf: ReaderContent.Pdf, start: ReadingPosition?, onChange: (ReadingPosition) -> Unit, isHovered: Boolean) {
+        val count = pdf.doc.numberOfPages
+        val startPage = (start?.page ?: 0).coerceIn(0, count - 1)
+        val pagerState = rememberPagerState(initialPage = startPage) { count }
+
+        LaunchedEffect(pagerState) {
+            snapshotFlow { pagerState.currentPage }
+                .drop(1)
+                .collect { onChange(ReadingPosition(it.toString())) }
+        }
+
+        PagerNavigation(pagerState, isHovered) {
+            HorizontalPager(pagerState, Modifier.fillMaxSize()) { index ->
+                PdfPage(pdf, index, Modifier.fillMaxSize(), ContentScale.Fit)
+            }
+        }
+    }
+
+
+    @Composable
+    private fun BoxWithConstraintsScope.ShowText(
+        content: ReaderContent.Text,
         startPosition: ReadingPosition?,
         onPositionChange: (ReadingPosition) -> Unit,
-        pageWidth: Dp,
-        isHovered: Boolean,
+        isHovered: Boolean
     ) {
-        // Find the page that contains the saved paragraph
-        val startPage = pages.indexOfFirst { page -> page.any { it.id == startPosition?.paragraphId } }
-        val scope = rememberCoroutineScope()
-        val pagerState = rememberPagerState(initialPage = startPage.coerceAtLeast(0)) { pages.size }
-        val focusRequester = remember { FocusRequester() }
+        val pageWidth = minOf(maxWidth, 720.dp) - 48.dp
+        val pageHeight = maxHeight - 32.dp
+        val styles = (0..6).map { readerStyle(it) }
 
+        // Split the book into pages. Redone if the screen size changes.
+        val pages = rememberPages(content.paragraphs, styles, pageWidth, pageHeight)
+        if (pages == null) {
+            Text("Loading…", Modifier.padding(16.dp))
+        } else {
+            key(pages) {
+                PagerContent(pages, styles, startPosition, onPositionChange, pageWidth, isHovered)
+            }
+        }
+    }
+
+
+    @Composable
+    private fun PagerNavigation(
+        pagerState: PagerState,
+        isHovered: Boolean,
+        content: @Composable BoxScope.() -> Unit,
+    ) {
+        val scope = rememberCoroutineScope()
+        val focusRequester = remember { FocusRequester() }
         LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
         Box(
@@ -132,8 +163,27 @@ object PageViewer : BookViewer {
                     }
                 }
         ) {
-            Pager(pages, pagerState, styles, onPositionChange, pageWidth)
+            content()
             if (isDesktop) DesktopNavigation(scope, pagerState, isHovered)
+        }
+    }
+
+
+    @Composable
+    private fun PagerContent(
+        pages: List<List<ReaderParagraph>>,
+        styles: List<TextStyle>,
+        startPosition: ReadingPosition?,
+        onPositionChange: (ReadingPosition) -> Unit,
+        pageWidth: Dp,
+        isHovered: Boolean,
+    ) {
+        // Find the page that contains the saved paragraph
+        val startPage = pages.indexOfFirst { page -> page.any { it.id == startPosition?.anchor } }
+        val pagerState = rememberPagerState(initialPage = startPage.coerceAtLeast(0)) { pages.size }
+
+        PagerNavigation(pagerState, isHovered) {
+            Pager(pages, pagerState, styles, onPositionChange, pageWidth)
         }
     }
 
