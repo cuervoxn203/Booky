@@ -71,7 +71,8 @@ fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit
 
         Box(
             Modifier.fillMaxSize()
-                .pointerInput(Unit) { detectTapGestures { showBars = !showBars } }
+                .pointerInput(Unit) { detectTapGestures { showBars = !showBars } },
+            contentAlignment = Alignment.TopCenter
         ) {
             viewerType.viewer.Show(content, start) { pos ->
                 percentage = content.percentageOf(pos)
