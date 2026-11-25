@@ -17,6 +17,7 @@ dependencies {
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
+    implementation("io.github.vinceglb:filekit-dialogs:0.16.0")
 }
 
 android {
