@@ -18,6 +18,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         FileKit.init(this)
+        initAppContext(this)
         runCatching { File((FileKit.cacheDir / "books").path).deleteRecursively() }
         setContent {
             App()
