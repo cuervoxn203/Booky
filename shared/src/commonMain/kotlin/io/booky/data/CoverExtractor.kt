@@ -1,5 +1,8 @@
 package io.booky.data
 
+import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.filesDir
+import io.github.vinceglb.filekit.path
 import java.io.File
 import java.util.zip.ZipFile
 
@@ -9,7 +12,7 @@ fun findCover(
 ): String? {
     if (zipPath == null) return null // We didn't find anything during parsing
 
-    val coversFolder = File(AppSettings.libraryFolder,"covers")
+    val coversFolder = coversFolder()
     if (!coversFolder.exists()) coversFolder.mkdirs()
 
     // EPUB 3 first, then EPUB 2. Both give a path inside the zip.
@@ -26,4 +29,12 @@ fun findCover(
         temp.renameTo(coverFile)
     }
     return coverFile.path
+}
+
+
+fun coversFolder(): File {
+    val library = AppSettings.libraryFolder!!
+    // the library is a content:// URI, so keep covers in the app's own storage for Android
+    val base = if (library.startsWith("content:")) FileKit.filesDir.path else library
+    return File(base, "covers").also { it.mkdirs() }
 }

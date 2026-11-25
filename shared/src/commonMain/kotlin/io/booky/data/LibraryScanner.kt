@@ -12,6 +12,7 @@ import io.github.vinceglb.filekit.isDirectory
 import io.github.vinceglb.filekit.list
 import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.nameWithoutExtension
+import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -48,7 +49,7 @@ suspend fun loadLibrary(
                     val parsed = EpubParser.parseEpub(local.absolutePath, zip)
                     Book(
                         id,
-                        local.absolutePath,
+                        file.path,
                         parsed.title,
                         "epub",
                         findCover(zip, id, parsed.coverInfo),
