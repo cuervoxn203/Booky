@@ -39,6 +39,8 @@ kotlin {
         }
         jvmMain.dependencies {
             implementation("org.apache.pdfbox:pdfbox:3.0.8")
+            implementation("com.github.jai-imageio:jai-imageio-jpeg2000:1.4.0")
+            implementation("org.apache.pdfbox:jbig2-imageio:3.0.5")
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
