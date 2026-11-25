@@ -5,9 +5,10 @@ import io.booky.model.ReaderParagraph
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.parser.Parser
-import java.io.File
 import java.util.zip.ZipFile
 import io.booky.util.toAnnotated
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.nameWithoutExtension
 import java.net.URI
 
 object EpubParser {
@@ -68,7 +69,7 @@ object EpubParser {
 
         val title = opf.select("dc|title").map { it.text().trim() }.firstOrNull { it.isNotEmpty() }
             ?: readNcxTitle(zip, opf, manifest)
-            ?: File(filePath).nameWithoutExtension.replace('_', ' ') // Take the file name if all fails.
+            ?: PlatformFile(filePath).nameWithoutExtension.replace('_', ' ') // Take the file name if all fails.
         val author = opf.selectFirst("dc|creator")?.text()
 
 

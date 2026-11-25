@@ -27,9 +27,9 @@ import io.booky.manager.CollectionManager
 import io.booky.manager.LibraryManager
 import io.booky.ui.ScreenSelector
 import io.booky.ui.navigation.Destination
+import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.io.File
 
 @Composable
 fun LaunchApp(currentFolder: String) {
@@ -57,7 +57,7 @@ fun LaunchApp(currentFolder: String) {
         val saved = JsonStorage.loadAll().associateBy { it.id } // Get the saved on file first, if any.
 
         // This reads system files directly. Not the save file. So we don't use the load() from the manager.
-        val scanned = loadLibrary(File(currentFolder)){
+        val scanned = loadLibrary(PlatformFile(currentFolder)){
                 done, total -> loadingProgress = if (total == 0) 1f else done / total.toFloat()
         }
 

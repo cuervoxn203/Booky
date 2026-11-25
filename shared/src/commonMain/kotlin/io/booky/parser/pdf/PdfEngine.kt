@@ -2,7 +2,7 @@ package io.booky.parser.pdf
 
 import androidx.compose.ui.graphics.ImageBitmap
 import io.booky.model.ParsedPDF
-import java.io.File
+import io.github.vinceglb.filekit.PlatformFile
 
 interface PdfDocument {
     val pageCount: Int
@@ -13,5 +13,5 @@ interface PdfDocument {
 
 interface PdfEngine {
     fun open(path: String): PdfDocument
-    fun extractData(file: File, id: String): ParsedPDF
+    fun extractData(file: PlatformFile, id: String): ParsedPDF
 }

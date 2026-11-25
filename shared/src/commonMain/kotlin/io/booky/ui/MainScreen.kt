@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import io.booky.data.JsonStorage
 import io.booky.manager.CollectionManager
@@ -17,6 +18,7 @@ import io.booky.ui.navigation.AppNavigation
 import io.booky.ui.navigation.Destination
 import io.booky.ui.reader.ReaderScreen
 import io.booky.ui.settings.SettingsContent
+import kotlinx.coroutines.launch
 
 @Composable
 fun ScreenSelector(
@@ -25,6 +27,7 @@ fun ScreenSelector(
     destination: Destination,
     onDestinationChange: (Destination) -> Unit,
     ) {
+    val scope = rememberCoroutineScope()
     var selectedBook by remember { mutableStateOf<LibraryItem?>(null) }
     val item = selectedBook
 
@@ -51,7 +54,9 @@ fun ScreenSelector(
             item,
             onBack = {
                 selectedBook = null
-                JsonStorage.saveAll(libraryManager.items) // Save the state the book was left off when closed.
+                scope.launch {
+                    JsonStorage.saveAll(libraryManager.items) // Save where the book was left off.
+                }
             }
         )
     }

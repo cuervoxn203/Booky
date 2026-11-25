@@ -7,6 +7,17 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.cacheDir
+import io.github.vinceglb.filekit.copyTo
+import io.github.vinceglb.filekit.createDirectories
+import io.github.vinceglb.filekit.div
+import io.github.vinceglb.filekit.exists
+import io.github.vinceglb.filekit.path
+import io.github.vinceglb.filekit.size
+import io.github.vinceglb.filekit.source
+import kotlinx.io.buffered
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
@@ -40,15 +51,27 @@ fun AnnotatedString.Builder.appendNode(node: Node){
 }
 
 
-fun File.contentHash(): String {
+fun PlatformFile.contentHash(): String {
     val digest = MessageDigest.getInstance("SHA-256")
-    inputStream().use { input ->
+    source().buffered().use { input ->
         val buffer = ByteArray(8192)
-        var read = input.read(buffer)
+        var read = input.readAtMostTo(buffer)
         while (read != -1) {
             digest.update(buffer, 0, read)
-            read = input.read(buffer)
+            read = input.readAtMostTo(buffer)
         }
     }
     return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
+
+suspend fun PlatformFile.toLocalFile(cacheName: String): File {
+    // Desktop (and any normal path): already a real file, no copy needed
+    if (!path.startsWith("content:")) return File(path)
+
+    val folder = FileKit.cacheDir / "books"
+    folder.createDirectories()
+    val local = folder / cacheName
+    if (!local.exists() || local.size() != size()) copyTo(local) // copy once, reuse after
+    return File(local.path)
 }
