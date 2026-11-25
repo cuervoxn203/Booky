@@ -53,6 +53,7 @@ import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 
@@ -163,10 +164,14 @@ fun PeriodicalSavingEffect(item: LibraryItem, items: List<LibraryItem>) {
 fun rememberContent(item: LibraryItem): ReaderContent? {
     if (item !is Book) return null
     val content by produceState<ReaderContent?>(null, item) {
+        // Set only when we made a cache copy. On desktop, `local` is the user's real file.
+        var cacheCopy: File? = null
+
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val local = PlatformFile(item.filePath)
                     .toLocalFile("${item.id}.${item.format}")
+                if (item.filePath.startsWith("content:")) cacheCopy = local
 
                 if (item.format == "pdf") ReaderContent.Pdf(pdfEngine.open(local.absolutePath))
                 else ReaderContent.Text(readParagraphs(local.absolutePath))
@@ -175,7 +180,11 @@ fun rememberContent(item: LibraryItem): ReaderContent? {
                     AnnotatedString("Couldn't open this book: ${it.message}"))))
             }
         }
-        awaitDispose { (value as? ReaderContent.Pdf)?.doc?.close() }
+
+        awaitDispose {
+            (value as? ReaderContent.Pdf)?.doc?.close() // close first, then delete
+            cacheCopy?.delete()
+        }
     }
     return content
 }

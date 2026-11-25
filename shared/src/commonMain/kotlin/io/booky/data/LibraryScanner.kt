@@ -45,19 +45,24 @@ suspend fun loadLibrary(
         when (file.extension.lowercase()) {
             "epub" -> runCatching {
                 val local = file.toLocalFile("$id.epub")
-                ZipFile(local).use { zip ->
-                    val parsed = EpubParser.parseEpub(local.absolutePath, zip)
-                    Book(
-                        id,
-                        file.path,
-                        parsed.title,
-                        "epub",
-                        runCatching { findCover(zip, id, parsed.coverInfo) }
-                            .onFailure { println("Cover failed for ${file.name}: $it") }
-                            .getOrNull(),
-                        author = parsed.author,
-                    )
+                try{
+                    ZipFile(local).use { zip ->
+                        val parsed = EpubParser.parseEpub(local.absolutePath, zip)
+                        Book(
+                            id,
+                            file.path,
+                            parsed.title,
+                            "epub",
+                            runCatching { findCover(zip, id, parsed.coverInfo) }
+                                .onFailure { println("Cover failed for ${file.name}: $it") }
+                                .getOrNull(),
+                            author = parsed.author,
+                        )
+                    }
+                } finally {
+                    if (file.path.startsWith("content:")) local.delete() // So we don't duplicate size on cache
                 }
+
             }.onFailure { println("Skipped ${file.name}: $it") }.getOrNull()
 
             "pdf" -> runCatching {
