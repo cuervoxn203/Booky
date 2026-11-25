@@ -52,11 +52,13 @@ suspend fun loadLibrary(
                         file.path,
                         parsed.title,
                         "epub",
-                        findCover(zip, id, parsed.coverInfo),
+                        runCatching { findCover(zip, id, parsed.coverInfo) }
+                            .onFailure { println("Cover failed for ${file.name}: $it") }
+                            .getOrNull(),
                         author = parsed.author,
                     )
                 }
-            }.getOrNull()
+            }.onFailure { println("Skipped ${file.name}: $it") }.getOrNull()
 
             "pdf" -> runCatching {
                 val pdf = pdfEngine.extractData(file, id)
@@ -68,7 +70,7 @@ suspend fun loadLibrary(
                     pdf.coverPath,
                     author = pdf.author,
                 )
-            }.getOrNull()
+            }.onFailure { println("Skipped ${file.name}: $it") }.getOrNull()
 
             else -> null
         }
