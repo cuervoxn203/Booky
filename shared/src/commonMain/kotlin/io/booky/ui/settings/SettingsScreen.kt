@@ -21,11 +21,13 @@ import io.booky.data.JsonStorage
 import io.booky.model.LibraryItem
 import io.booky.reader.ReaderViewerType
 import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.bookmarkData
 import io.github.vinceglb.filekit.dialogs.openDirectoryPicker
 import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.io.encoding.Base64
 
 
 @Composable
@@ -43,6 +45,7 @@ fun SettingsContent(items: List<LibraryItem>) {
                 scope.launch {
                     val directory = FileKit.openDirectoryPicker() ?: return@launch
                     withContext(Dispatchers.IO) { JsonStorage.saveAll(items) } // still the old folder
+                    AppSettings.libraryBookmark = Base64.encode(directory.bookmarkData().bytes)
                     AppSettings.libraryFolder = directory.path //reload
                 }
             }

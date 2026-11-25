@@ -11,6 +11,7 @@ object AppSettings {
     private const val KEY_FOLDER = "booky.libraryFolder"
     private const val KEY_THEME = "booky.themeMode"
     private const val KEY_READER_TYPE = "booky.readerType"
+    private const val KEY_LIBRARY_BOOKMARK = "booky.libraryBookmark"
     private val settings: Settings = Settings()
 
     private var folderState by mutableStateOf(settings.getStringOrNull(KEY_FOLDER)) // To trigger recomp
@@ -21,6 +22,9 @@ object AppSettings {
     private var readerState by mutableStateOf(
         runCatching { ReaderViewerType.valueOf(settings.getString(KEY_READER_TYPE, "")) }
             .getOrDefault(ReaderViewerType.Scroll)
+    )
+    private var libraryBookmarkState by mutableStateOf(
+        settings.getStringOrNull(KEY_LIBRARY_BOOKMARK)
     )
 
     var libraryFolder: String?
@@ -43,6 +47,14 @@ object AppSettings {
         set(value) {
             readerState = value
             settings.putString(KEY_READER_TYPE, value.name)
+        }
+
+    var libraryBookmark: String?
+        get() = libraryBookmarkState
+        set(value) {
+            libraryBookmarkState = value
+            if (value == null) settings.remove(KEY_LIBRARY_BOOKMARK)
+            else settings.putString(KEY_LIBRARY_BOOKMARK, value)
         }
 
     fun reset() {
