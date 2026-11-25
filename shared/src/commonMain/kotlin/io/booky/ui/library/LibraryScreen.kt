@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,9 +44,16 @@ import coil3.compose.AsyncImage
 import io.booky.manager.LibraryManager
 import io.booky.model.Book
 import io.booky.model.LibraryItem
+import io.booky.data.coversFolder
+import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.extension
 import io.github.vinceglb.filekit.path
+import io.github.vinceglb.filekit.readBytes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 
@@ -115,12 +123,16 @@ fun LibraryItemCard(item: LibraryItem, libraryManager: LibraryManager, onClick: 
 
 @Composable
 fun EditItemDialog(item: LibraryItem, onDismiss: () -> Unit, onConfirm: (LibraryItem) -> Unit) {
+    val scope = rememberCoroutineScope()
+
     var title by remember { mutableStateOf(item.customTitle ?: item.title ?: "") }
     var author by remember { mutableStateOf((item as? Book)?.let { it.customAuthor ?: it.author } ?: "") }
     var customCover by remember { mutableStateOf(item.customCover) }
 
     val coverPicker = rememberFilePickerLauncher(type = FileKitType.Image) { file ->
-        if (file != null) customCover = file.path
+        if (file != null) scope.launch {
+            customCover = withContext(Dispatchers.IO) { importCover(file, item.id) }
+        }
     }
 
     AlertDialog(
@@ -261,5 +273,13 @@ fun LibraryItemCover(item: LibraryItem) {
             )
         }
     }
+}
+
+
+suspend fun importCover(picked: PlatformFile, itemId: String): String {
+    val extension = picked.extension.ifEmpty { "jpg" }
+    val target = File(coversFolder(), "$itemId-custom.$extension")
+    target.writeBytes(picked.readBytes())
+    return target.path
 }
 
