@@ -92,7 +92,7 @@ object PageViewer : BookViewer {
 
     @Composable
     private fun ShowPdf(pdf: ReaderContent.Pdf, start: ReadingPosition?, onChange: (ReadingPosition) -> Unit, isHovered: Boolean) {
-        val count = pdf.doc.numberOfPages
+        val count = pdf.doc.pageCount
         val startPage = (start?.page ?: 0).coerceIn(0, count - 1)
         val pagerState = rememberPagerState(initialPage = startPage) { count }
 

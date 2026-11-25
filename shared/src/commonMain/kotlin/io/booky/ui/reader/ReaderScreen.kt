@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,12 +45,12 @@ import io.booky.data.JsonStorage
 import io.booky.parser.epub.EpubParser.readParagraphs
 import io.booky.model.LibraryItem
 import io.booky.model.ReaderParagraph
+import io.booky.parser.pdf.PdfEngine
+import io.booky.pdfEngine
 import io.booky.reader.ReaderViewerType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import org.apache.pdfbox.Loader
-import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 
@@ -164,7 +163,7 @@ fun rememberContent(item: LibraryItem): ReaderContent? {
     val content by produceState<ReaderContent?>(null, item) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                if (item.format == "pdf") ReaderContent.Pdf(Loader.loadPDF(File(item.filePath)))
+                if (item.format == "pdf") ReaderContent.Pdf(pdfEngine.open(item.filePath))
                 else ReaderContent.Text(readParagraphs(item.filePath))
             }.getOrElse {
                 ReaderContent.Text(listOf(ReaderParagraph("-1:-1",

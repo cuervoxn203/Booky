@@ -9,12 +9,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import io.booky.data.AppSettings
+import io.booky.parser.pdf.PdfEngine
 import io.booky.ui.loading.LaunchApp
 import io.booky.ui.settings.ThemeMode
 import io.booky.ui.theme.AppTheme
 import io.booky.ui.setup.FolderPrompt
 
 expect val isDesktop: Boolean
+expect val pdfEngine: PdfEngine
 
 @Composable
 @Preview

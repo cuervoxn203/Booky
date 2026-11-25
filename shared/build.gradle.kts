@@ -37,6 +37,9 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
         }
+        jvmMain.dependencies {
+            implementation("org.apache.pdfbox:pdfbox:3.0.8")
+        }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -51,10 +54,9 @@ kotlin {
             implementation("io.github.vinceglb:filekit-core:0.16.0")
             implementation("io.github.vinceglb:filekit-dialogs:0.16.0")
             implementation("io.github.vinceglb:filekit-dialogs-compose:0.16.0")
-            implementation("org.springframework.boot:spring-boot-kotlinx-serialization-json:4.2.0-RC1")
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
             implementation("org.jetbrains.compose.material:material-icons-extended:1.7.3")
             implementation("io.coil-kt.coil3:coil-compose:3.6.3")
-            implementation("org.apache.pdfbox:pdfbox:3.0.8")
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

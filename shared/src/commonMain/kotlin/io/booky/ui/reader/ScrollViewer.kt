@@ -88,7 +88,7 @@ object ScrollViewer : BookViewer {
             contentPadding = PaddingValues(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),   // the gap between pages
         ) {
-            items(pdf.doc.numberOfPages) { index ->
+            items(pdf.doc.pageCount) { index ->
                 PdfPage(
                     pdf, index,
                     Modifier.fillMaxWidth().aspectRatio(pdf.aspectRatios[index]),

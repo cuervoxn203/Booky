@@ -8,7 +8,7 @@ import org.apache.pdfbox.rendering.PDFRenderer
 import java.io.File
 import javax.imageio.ImageIO
 
-object PDFParser {
+object PdfParser {
     fun extractData(file: File, bookId: String): ParsedPDF =
         Loader.loadPDF(file).use { doc ->
             val info = doc.documentInformation

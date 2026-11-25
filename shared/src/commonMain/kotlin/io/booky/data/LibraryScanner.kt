@@ -2,7 +2,8 @@ package io.booky.data
 
 import io.booky.parser.epub.EpubParser
 import io.booky.model.Book
-import io.booky.parser.pdf.PDFParser
+import io.booky.parser.pdf.PdfEngine
+import io.booky.pdfEngine
 import io.booky.util.contentHash
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -21,7 +22,7 @@ fun readFolder(folder: File): List<File> = folder.walkTopDown() // We need to vi
 
 suspend fun loadLibrary(
     folder: File,
-    onProgress: (done: Int, total: Int) -> Unit = {_, _ -> },
+    onProgress: (done: Int, total: Int) -> Unit = {_, _ -> }
 ): List<Book> = withContext(Dispatchers.IO){
     val files = readFolder(folder)
     val total = files.size // For the loading.
@@ -48,7 +49,7 @@ suspend fun loadLibrary(
             }.getOrNull()
 
             "pdf" -> runCatching {
-                val pdf = PDFParser.extractData(file, id)
+                val pdf = pdfEngine.extractData(file, id)
                 Book(
                     id,
                     file.absolutePath,
