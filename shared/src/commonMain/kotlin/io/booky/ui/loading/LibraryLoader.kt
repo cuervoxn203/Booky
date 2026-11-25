@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import io.booky.data.AppSettings
 import io.booky.data.CollectionStorage
 import io.booky.data.JsonStorage
 import io.booky.data.loadLibrary
@@ -30,6 +31,7 @@ import io.booky.ui.navigation.Destination
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 @Composable
 fun LaunchApp(currentFolder: String) {
@@ -50,21 +52,29 @@ fun LaunchApp(currentFolder: String) {
 
     // Send the loading to another thread. Only show the main screen when it's done.
     LaunchedEffect(currentFolder){
-        loadingProgress = 0f
+        try {
+            loadingProgress = 0f
 
-        collectionManager.load(CollectionStorage.loadAll())
+            collectionManager.load(CollectionStorage.loadAll())
 
-        val saved = JsonStorage.loadAll().associateBy { it.id } // Get the saved on file first, if any.
+            val saved = JsonStorage.loadAll().associateBy { it.id } // Get the saved on file first, if any.
 
-        // This reads system files directly. Not the save file. So we don't use the load() from the manager.
-        val scanned = loadLibrary(PlatformFile(currentFolder)){
-                done, total -> loadingProgress = if (total == 0) 1f else done / total.toFloat()
+            // This reads system files directly. Not the save file. So we don't use the load() from the manager.
+            val scanned = loadLibrary(PlatformFile(currentFolder)){
+                    done, total -> loadingProgress = if (total == 0) 1f else done / total.toFloat()
+            }
+
+            val merged = scanned.map { saved[it.id] ?: it } // We merge so it doesn't overwrite the saved.
+            libraryManager.replaceAll(merged) // Save the file back (For any new books detected)
+
+            loadingProgress = null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // lost permissions
+            AppSettings.libraryFolder = null
+            AppSettings.libraryBookmark = null
         }
-
-        val merged = scanned.map { saved[it.id] ?: it } // We merge so it doesn't overwrite the saved.
-        libraryManager.replaceAll(merged) // Save the file back (For any new books detected)
-
-        loadingProgress = null
     }
 
     if (loadingProgress == null){
