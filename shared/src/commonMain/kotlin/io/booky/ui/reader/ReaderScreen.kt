@@ -48,6 +48,8 @@ import io.booky.model.ReaderParagraph
 import io.booky.parser.pdf.PdfEngine
 import io.booky.pdfEngine
 import io.booky.reader.ReaderViewerType
+import io.booky.util.toLocalFile
+import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -163,14 +165,17 @@ fun rememberContent(item: LibraryItem): ReaderContent? {
     val content by produceState<ReaderContent?>(null, item) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                if (item.format == "pdf") ReaderContent.Pdf(pdfEngine.open(item.filePath))
-                else ReaderContent.Text(readParagraphs(item.filePath))
+                val local = PlatformFile(item.filePath)
+                    .toLocalFile("${item.id}.${item.format}")
+
+                if (item.format == "pdf") ReaderContent.Pdf(pdfEngine.open(local.absolutePath))
+                else ReaderContent.Text(readParagraphs(local.absolutePath))
             }.getOrElse {
                 ReaderContent.Text(listOf(ReaderParagraph("-1:-1",
                     AnnotatedString("Couldn't open this book: ${it.message}"))))
             }
         }
-        awaitDispose { (value as? ReaderContent.Pdf)?.doc?.close() } // close PDF when leaving
+        awaitDispose { (value as? ReaderContent.Pdf)?.doc?.close() }
     }
     return content
 }
