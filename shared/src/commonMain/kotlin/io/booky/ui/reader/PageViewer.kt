@@ -40,9 +40,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -139,7 +141,13 @@ object PageViewer : BookViewer {
             Text("Loading…", Modifier.padding(16.dp))
         } else {
             key(pages) {
-                PagerContent(pages, styles, startPosition, onPositionChange, pageWidth, isHovered)
+                var latest by remember { mutableStateOf(startPosition) }
+
+                PagerContent(
+                    pages, styles, latest,
+                    { pos -> latest = pos; onPositionChange(pos) },
+                    pageWidth, isHovered
+                )
             }
         }
     }
