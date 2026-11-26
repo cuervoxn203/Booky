@@ -14,10 +14,15 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -77,7 +82,9 @@ object PageViewer : BookViewer {
         BoxWithConstraints(
             Modifier.fillMaxSize()
                 .padding(start = 16.dp)
-                .hoverable(interactionSource),
+                .hoverable(interactionSource)
+                .windowInsetsPadding(WindowInsets.safeDrawing
+                    .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
             contentAlignment = Alignment.TopCenter) {
 
             when (content){
@@ -300,14 +307,16 @@ object PageViewer : BookViewer {
         }
 
         HorizontalPager(pagerState, Modifier.fillMaxSize()) { index ->
-            Column(Modifier.width(pageWidth).padding(vertical = 16.dp)) {
-                for (p in pages[index]) {
-                    val (above, below) = readerSpacing(p.level)
-                    Text(
-                        p.text,
-                        style = styles[p.level.coerceIn(0, 6)],
-                        modifier = Modifier.fillMaxWidth().padding(top = above, bottom = below)
-                    )
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter){
+                Column(Modifier.width(pageWidth).padding(vertical = 16.dp)) {
+                    for (p in pages[index]) {
+                        val (above, below) = readerSpacing(p.level)
+                        Text(
+                            p.text,
+                            style = styles[p.level.coerceIn(0, 6)],
+                            modifier = Modifier.fillMaxWidth().padding(top = above, bottom = below)
+                        )
+                    }
                 }
             }
         }
