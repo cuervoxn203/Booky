@@ -138,7 +138,7 @@ object PageViewer : BookViewer {
         // Split the book into pages. Redone if the screen size changes.
         val pages = rememberPages(content.paragraphs, styles, pageWidth, pageHeight)
         if (pages == null) {
-            Text("Loading…", Modifier.padding(16.dp))
+            LoadingText()
         } else {
             key(pages) {
                 var latest by remember { mutableStateOf(startPosition) }

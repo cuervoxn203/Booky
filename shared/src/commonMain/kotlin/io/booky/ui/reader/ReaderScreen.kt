@@ -71,7 +71,7 @@ fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit
     var showBars by remember { mutableStateOf(false) }
 
     if (content == null) {
-        Text("Loading…", Modifier.padding(16.dp))
+        LoadingText()
     } else {
         val start = remember(viewerType) { (item as? Book)?.savedPosition }
         var percentage by remember { mutableFloatStateOf((item as? Book)?.savedPercentage ?: 0f) }
@@ -202,5 +202,13 @@ fun PdfPage(pdf: ReaderContent.Pdf, index: Int, modifier: Modifier, contentScale
     val bitmap by produceState<ImageBitmap?>(null, pdf, index) { value = pdf.renderPage(index) }
     Box(modifier) {
         bitmap?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = contentScale) }
+    }
+}
+
+
+@Composable
+fun LoadingText() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text("Loading…")
     }
 }
