@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -71,6 +72,8 @@ import io.booky.model.ReaderParagraph
 import io.booky.model.ReadingPosition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -136,19 +139,14 @@ object PageViewer : BookViewer {
         val styles = (0..6).map { readerStyle(it) }
 
         // Split the book into pages. Redone if the screen size changes.
-        val pages = rememberPages(content.paragraphs, styles, pageWidth, pageHeight)
-        if (pages == null) {
+        val result = rememberPages(content.paragraphs, styles, pageWidth, pageHeight)
+        val pages = result.pages
+        val startFound = startPosition == null || pages.any { page -> page.any { it.id == startPosition.anchor } }
+
+        if (pages.isEmpty() || !(startFound || result.done)) {
             LoadingText()
         } else {
-            key(pages) {
-                var latest by remember { mutableStateOf(startPosition) }
-
-                PagerContent(
-                    pages, styles, latest,
-                    { pos -> latest = pos; onPositionChange(pos) },
-                    pageWidth, isHovered
-                )
-            }
+            key(pages) { PagerContent(pages, styles, startPosition, onPositionChange, pageWidth, isHovered) }
         }
     }
 
@@ -258,22 +256,24 @@ object PageViewer : BookViewer {
 
 
     // Each page is just a list of paragraphs
-    private fun paginate(
+    private suspend fun paginate(
         content: List<ReaderParagraph>,
         styles: List<TextStyle>,
         measurer: TextMeasurer,
         density: Density,
         width: Dp,
-        height: Dp
-    ): List<List<ReaderParagraph>> {
+        height: Dp,
+        onPage: (List<ReaderParagraph>) -> Unit
+    ) {
         val widthPx = with(density) { width.roundToPx() }
         val heightPx = with(density) { height.roundToPx() }
 
-        val pages = mutableListOf<MutableList<ReaderParagraph>>()
         var current = mutableListOf<ReaderParagraph>()
         var used = 0
 
         for (p in content) {
+            currentCoroutineContext().ensureActive() // stops early if the size changed (rotation)
+
             var part = p
             while (true) {
                 val style = styles[part.level.coerceIn(0, 6)]
@@ -297,11 +297,11 @@ object PageViewer : BookViewer {
                     // Split: first lines stay here, the rest continues on a new page
                     val cut = layout.getLineEnd(lines - 1)
                     current.add(part.copy(text = part.text.subSequence(0, cut)))
-                    pages.add(current); current = mutableListOf(); used = 0
+                    onPage(current); current = mutableListOf(); used = 0
                     part = part.copy(text = part.text.subSequence(cut, part.text.length))
                 } else if (current.isNotEmpty()) {
                     // Too little room to split: close the page and retry on an empty one
-                    pages.add(current); current = mutableListOf(); used = 0
+                    onPage(current); current = mutableListOf(); used = 0
                 } else {
                     // Empty page and still can't split: place it as is
                     current.add(part); used += h
@@ -309,9 +309,7 @@ object PageViewer : BookViewer {
                 }
             }
         }
-        if (current.isNotEmpty()) pages.add(current)
-
-        return pages
+        if (current.isNotEmpty()) onPage(current)
     }
 
 
@@ -357,17 +355,25 @@ object PageViewer : BookViewer {
         styles: List<TextStyle>,
         width: Dp,
         height: Dp
-    ): List<List<ReaderParagraph>>? {
+    ): Pagination {
         val density = LocalDensity.current
         val fontResolver = LocalFontFamilyResolver.current
         val direction = LocalLayoutDirection.current
+        val result = remember(content, width, height) { Pagination() }
 
-        val pages by produceState<List<List<ReaderParagraph>>?>(null, content, width, height) {
-            value = withContext(Dispatchers.Default) {
+        LaunchedEffect(result) {
+            withContext(Dispatchers.Default) {
                 val measurer = TextMeasurer(fontResolver, density, direction)
-                paginate(content, styles, measurer, density, width, height)
+                paginate(content, styles, measurer, density, width, height) { result.pages.add(it) }
             }
+            result.done = true
         }
-        return pages
+        return result
+    }
+
+
+    private class Pagination {
+        val pages = mutableStateListOf<List<ReaderParagraph>>()
+        var done by mutableStateOf(false)
     }
 }
