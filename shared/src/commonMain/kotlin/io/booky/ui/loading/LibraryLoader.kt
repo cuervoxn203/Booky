@@ -26,6 +26,7 @@ import io.booky.data.JsonStorage
 import io.booky.data.loadLibrary
 import io.booky.manager.CollectionManager
 import io.booky.manager.LibraryManager
+import io.booky.model.LibraryItem
 import io.booky.ui.ScreenSelector
 import io.booky.ui.navigation.Destination
 import io.github.vinceglb.filekit.PlatformFile
@@ -56,16 +57,13 @@ fun LaunchApp(currentFolder: String) {
             loadingProgress = 0f
 
             collectionManager.load(CollectionStorage.loadAll())
-
-            val saved = JsonStorage.loadAll().associateBy { it.id } // Get the saved on file first, if any.
+            val saved = JsonStorage.loadAll()
 
             // This reads system files directly. Not the save file. So we don't use the load() from the manager.
-            val scanned = loadLibrary(PlatformFile(currentFolder)){
-                    done, total -> loadingProgress = if (total == 0) 1f else done / total.toFloat()
+            val library = loadLibrary(PlatformFile(currentFolder), saved) { done, total ->
+                loadingProgress = if (total == 0) 1f else done / total.toFloat()
             }
-
-            val merged = scanned.map { saved[it.id] ?: it } // We merge so it doesn't overwrite the saved.
-            libraryManager.replaceAll(merged) // Save the file back (For any new books detected)
+            libraryManager.replaceAll(library) // Save the file back (For any new books detected)
 
             loadingProgress = null
         } catch (e: CancellationException) {

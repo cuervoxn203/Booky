@@ -2,6 +2,7 @@ package io.booky.data
 
 import io.booky.parser.epub.EpubParser
 import io.booky.model.Book
+import io.booky.model.LibraryItem
 import io.booky.pdfEngine
 import io.booky.util.contentHash
 import io.booky.util.toLocalFile
@@ -31,16 +32,23 @@ fun readFolder(folder: PlatformFile): List<PlatformFile> =
 
 suspend fun loadLibrary(
     folder: PlatformFile,
-    onProgress: (done: Int, total: Int) -> Unit = {_, _ -> }
-): List<Book> = withContext(Dispatchers.IO){
+    saved: List<LibraryItem> = emptyList(),
+    onProgress: (done: Int, total: Int) -> Unit = {_, _ -> },
+): List<LibraryItem> = withContext(Dispatchers.IO){
     val files = readFolder(folder)
     val total = files.size // For the loading.
+    val savedByPath = saved.associateBy { it.filePath }
 
     //We'll try to convert the files to the book data class. We only need the index for the loading progress.
     files.mapIndexedNotNull { index, file ->
         ensureActive()
-        val id = file.contentHash()
         onProgress(index + 1, total)
+
+        // skip if present
+        savedByPath[file.path]?.let { return@mapIndexedNotNull it }
+        savedByPath[file.absolutePath()]?.let { return@mapIndexedNotNull it }
+
+        val id = file.contentHash()
 
         when (file.extension.lowercase()) {
             "epub" -> runCatching {
