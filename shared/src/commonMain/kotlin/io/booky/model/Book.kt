@@ -16,6 +16,5 @@ data class Book (
     var savedPosition: ReadingPosition? = null,
     var savedPercentage: Float = 0f
 ) : LibraryItem{
-    override fun savedProgress(): String = savedPosition?.anchor ?: "" // Maybe we don't need this. Most items can have a percentage instead.
     val displayAuthor get() = customAuthor ?: author ?: "Unknown"
 }

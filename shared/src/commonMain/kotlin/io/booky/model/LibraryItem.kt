@@ -11,7 +11,6 @@ sealed interface LibraryItem {
     val coverPath: String?
     var customTitle: String?
     var customCover: String?
-    fun savedProgress(): String
     val displayTitle get() = customTitle ?: title ?: "Unknown"
     val displayCover get() = customCover ?: coverPath
 
