@@ -14,7 +14,7 @@ data class Book (
     val author: String?,
     var customAuthor: String? = null,
     var savedPosition: ReadingPosition? = null,
-    var savedPercentage: Float = 0f
+    override var savedPercentage: Float = 0f
 ) : LibraryItem{
     val displayAuthor get() = customAuthor ?: author ?: "Unknown"
 }

@@ -13,5 +13,6 @@ sealed interface LibraryItem {
     var customCover: String?
     val displayTitle get() = customTitle ?: title ?: "Unknown"
     val displayCover get() = customCover ?: coverPath
+    var savedPercentage: Float
 
 }
