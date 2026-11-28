@@ -12,6 +12,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,10 +54,11 @@ fun LaunchApp(currentFolder: String) {
     }
 
     var loadingProgress by remember { mutableStateOf<Float?>(0f) }
+    var refreshCount by remember { mutableIntStateOf(0) } // For refresh
     var destination by remember {mutableStateOf(Destination.Library)}
 
     // Send the loading to another thread. Only show the main screen when it's done.
-    LaunchedEffect(currentFolder){
+    LaunchedEffect(currentFolder, refreshCount){
         try {
             loadingProgress = 0f
 
@@ -87,6 +89,7 @@ fun LaunchApp(currentFolder: String) {
             networkManager,
             destination,
             onDestinationChange= {destination = it},
+            onRefresh = { loadingProgress = 0f; refreshCount++ }
             )
     }
     else{

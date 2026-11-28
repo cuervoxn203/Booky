@@ -49,7 +49,6 @@ import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.extension
-import io.github.vinceglb.filekit.path
 import io.github.vinceglb.filekit.readBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -58,14 +57,18 @@ import java.io.File
 
 
 @Composable
-fun LibraryContent(libraryManager: LibraryManager, onItemClick: (LibraryItem) -> Unit){
-    LibraryItemList(libraryManager, onItemClick)
+fun LibraryContent(libraryManager: LibraryManager, onItemClick: (LibraryItem) -> Unit, onRefresh: () -> Unit){
+    Column(Modifier.fillMaxSize()) {
+        LibraryToolsBar(onRefresh)
+        LibraryItemList(libraryManager, onItemClick, Modifier.weight(1f))
+    }
 }
 
 
 @Composable
-fun LibraryItemList(libraryManager: LibraryManager, onItemClick: (LibraryItem) -> Unit) {
+fun LibraryItemList(libraryManager: LibraryManager, onItemClick: (LibraryItem) -> Unit, modifier: Modifier = Modifier) {
     LazyVerticalGrid(
+        modifier = modifier,
         columns = GridCells.Adaptive(150.dp),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -73,6 +76,19 @@ fun LibraryItemList(libraryManager: LibraryManager, onItemClick: (LibraryItem) -
     ){
         items(libraryManager.items, key = { it.filePath } )
         { item -> LibraryItemCard(item, libraryManager, onClick = {onItemClick(item) })}
+    }
+}
+
+@Composable
+fun LibraryToolsBar(onRefresh: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onRefresh) {
+            Icon(Icons.Default.Refresh, contentDescription = "Refresh library")
+        }
     }
 }
 

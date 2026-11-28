@@ -29,6 +29,7 @@ fun ScreenSelector(
     networkManager: NetworkManager,
     destination: Destination,
     onDestinationChange: (Destination) -> Unit,
+    onRefresh: () -> Unit,
     ) {
     val scope = rememberCoroutineScope()
     var selectedBook by remember { mutableStateOf<LibraryItem?>(null) }
@@ -39,7 +40,11 @@ fun ScreenSelector(
             AppHeader(libraryManager.items.count())
             AppNavigation(destination, onDestinationChange) { destination ->
                 when (destination) {
-                    Destination.Library -> LibraryContent(libraryManager, onItemClick = { selectedBook = it })
+                    Destination.Library -> LibraryContent(
+                        libraryManager,
+                        onItemClick = { selectedBook = it },
+                        onRefresh = onRefresh
+                    )
                     Destination.Collections -> CollectionsContent(
                         libraryManager,
                         collectionManager,
