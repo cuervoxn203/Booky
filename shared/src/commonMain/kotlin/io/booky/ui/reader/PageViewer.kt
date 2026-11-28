@@ -8,7 +8,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,11 +29,15 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +45,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -77,6 +79,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 object PageViewer : BookViewer {
 
@@ -84,7 +87,8 @@ object PageViewer : BookViewer {
     override fun Show(
         content: ReaderContent,
         startPosition: ReadingPosition?,
-        onPositionChange: (ReadingPosition) -> Unit
+        onPositionChange: (ReadingPosition) -> Unit,
+        barsVisible: Boolean
     ) {
         val interactionSource = remember { MutableInteractionSource() }
         val isHovered by interactionSource.collectIsHoveredAsState()
@@ -98,9 +102,9 @@ object PageViewer : BookViewer {
             contentAlignment = Alignment.TopCenter) {
 
             when (content){
-                is ReaderContent.Text -> ShowText(content, startPosition, onPositionChange, isHovered)
+                is ReaderContent.Text -> ShowText(content, startPosition, onPositionChange, isHovered, barsVisible)
                 is ReaderContent.Pdf -> {
-                    ShowPdf(content, startPosition, onPositionChange, isHovered)
+                    ShowPdf(content, startPosition, onPositionChange, isHovered, barsVisible)
                 }
             }
         }
@@ -108,7 +112,12 @@ object PageViewer : BookViewer {
 
 
     @Composable
-    private fun ShowPdf(pdf: ReaderContent.Pdf, start: ReadingPosition?, onChange: (ReadingPosition) -> Unit, isHovered: Boolean) {
+    private fun ShowPdf(
+        pdf: ReaderContent.Pdf,
+        start: ReadingPosition?,
+        onChange: (ReadingPosition) -> Unit,
+        isHovered: Boolean,
+        barsVisible: Boolean,) {
         val count = pdf.doc.pageCount
         val startPage = (start?.page ?: 0).coerceIn(0, count - 1)
         val pagerState = rememberPagerState(initialPage = startPage) { count }
@@ -119,7 +128,7 @@ object PageViewer : BookViewer {
                 .collect { onChange(ReadingPosition(it.toString())) }
         }
 
-        PagerNavigation(pagerState, isHovered) {
+        PagerNavigation(pagerState, isHovered, barsVisible, sliderLabel = { "Page ${it + 1}" }) {
             HorizontalPager(pagerState, Modifier.fillMaxSize()) { index ->
                 PdfPage(pdf, index, Modifier.fillMaxSize(), ContentScale.Fit)
             }
@@ -132,7 +141,8 @@ object PageViewer : BookViewer {
         content: ReaderContent.Text,
         startPosition: ReadingPosition?,
         onPositionChange: (ReadingPosition) -> Unit,
-        isHovered: Boolean
+        isHovered: Boolean,
+        barsVisible: Boolean,
     ) {
         val pageWidth = minOf(maxWidth, 720.dp) - 48.dp
         val pageHeight = maxHeight - 32.dp
@@ -146,7 +156,46 @@ object PageViewer : BookViewer {
         if (pages.isEmpty() || !(startFound || result.done)) {
             LoadingText()
         } else {
-            key(pages) { PagerContent(pages, styles, startPosition, onPositionChange, pageWidth, isHovered) }
+            key(pages) { PagerContent(pages, styles, startPosition, onPositionChange, pageWidth, isHovered, barsVisible) }
+        }
+    }
+
+
+    @Composable
+    private fun PageSlider(
+        pagerState: PagerState,
+        label: (Int) -> String,
+        modifier: Modifier = Modifier
+    ) {
+        val scope = rememberCoroutineScope()
+        val last = pagerState.pageCount - 1
+        if (last < 1) return
+
+        var dragging by remember { mutableStateOf(false) }
+
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            if (dragging) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    tonalElevation = 4.dp
+                ) {
+                    Text(
+                        label(pagerState.currentPage),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            Slider(
+                value = pagerState.currentPage.toFloat(),
+                onValueChange = {
+                    dragging = true
+                    scope.launch { pagerState.scrollToPage(it.roundToInt()) }
+                },
+                onValueChangeFinished = { dragging = false },
+                valueRange = 0f..last.toFloat()
+            )
         }
     }
 
@@ -155,6 +204,8 @@ object PageViewer : BookViewer {
     private fun PagerNavigation(
         pagerState: PagerState,
         isHovered: Boolean,
+        barsVisible: Boolean,
+        sliderLabel: (Int) -> String,
         content: @Composable BoxScope.() -> Unit,
     ) {
         val scope = rememberCoroutineScope()
@@ -197,6 +248,14 @@ object PageViewer : BookViewer {
                 }
         ) {
             content()
+            AnimatedVisibility(
+                visible = barsVisible,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                PageSlider(pagerState, label = sliderLabel)
+            }
             if (isDesktop) DesktopNavigation(scope, pagerState, isHovered)
         }
     }
@@ -210,12 +269,19 @@ object PageViewer : BookViewer {
         onPositionChange: (ReadingPosition) -> Unit,
         pageWidth: Dp,
         isHovered: Boolean,
+        barsVisible: Boolean,
     ) {
         // Find the page that contains the saved paragraph
         val startPage = pages.indexOfFirst { page -> page.any { it.id == startPosition?.anchor } }
         val pagerState = rememberPagerState(initialPage = startPage.coerceAtLeast(0)) { pages.size }
 
-        PagerNavigation(pagerState, isHovered) {
+        PagerNavigation(pagerState, isHovered, barsVisible,
+            sliderLabel = { i ->
+                val chapter = (i downTo 0).firstNotNullOfOrNull { p ->
+                    pages[p].lastOrNull { it.level in 1..2 }?.text?.toString()
+                }
+                "Page ${i + 1}" + (chapter?.let { " · $it" } ?: "")
+            }) {
             Pager(pages, pagerState, styles, onPositionChange, pageWidth)
         }
     }

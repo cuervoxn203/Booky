@@ -18,7 +18,8 @@ interface BookViewer {
     fun Show(
         content: ReaderContent,
         startPosition: ReadingPosition?,
-        onPositionChange: (ReadingPosition) -> Unit
+        onPositionChange: (ReadingPosition) -> Unit,
+        barsVisible: Boolean
     )
 
 

@@ -47,7 +47,8 @@ object ScrollViewer : BookViewer {
     override fun Show(
         content: ReaderContent,
         startPosition: ReadingPosition?,
-        onPositionChange: (ReadingPosition) -> Unit
+        onPositionChange: (ReadingPosition) -> Unit,
+        barsVisible: Boolean,
     ) {
         when (content) {
             is ReaderContent.Pdf -> ShowPdf(content, startPosition, onPositionChange)

@@ -81,13 +81,15 @@ fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit
                 .pointerInput(Unit) { detectTapGestures { showBars = !showBars } },
             contentAlignment = Alignment.TopCenter
         ) {
-            viewerType.viewer.Show(content, start) { pos ->
-                percentage = content.percentageOf(pos)
-                (item as? Book)?.let {
-                    it.savedPosition = pos
-                    it.savedPercentage = percentage
-                }
-            }
+            viewerType.viewer.Show(content, start,
+                onPositionChange = { pos ->
+                    percentage = content.percentageOf(pos)
+                    (item as? Book)?.let {
+                        it.savedPosition = pos
+                        it.savedPercentage = percentage
+                    }
+                },
+                barsVisible = showBars)
 
             // Thin line, only while the bars are hidden
             if (!showBars) {
