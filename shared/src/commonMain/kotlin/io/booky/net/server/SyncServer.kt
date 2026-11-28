@@ -34,7 +34,10 @@ class SyncServer(
 
 
     private fun isFree(p: Int) =
-        try { java.net.ServerSocket(p).use { true } } catch (e: Exception) { false }
+        try { java.net.ServerSocket(p).use { true } } catch (e: Exception) {
+            println(e)
+            false
+        }
 
 
     fun start(): Boolean {

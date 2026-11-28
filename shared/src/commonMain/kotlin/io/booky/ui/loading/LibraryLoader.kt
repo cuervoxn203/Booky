@@ -27,10 +27,6 @@ import io.booky.data.loadLibrary
 import io.booky.manager.CollectionManager
 import io.booky.manager.LibraryManager
 import io.booky.manager.NetworkManager
-import io.booky.model.LibraryItem
-import io.booky.net.client.Peer
-import io.booky.net.client.SyncClient
-import io.booky.net.server.SyncServer
 import io.booky.ui.ScreenSelector
 import io.booky.ui.navigation.Destination
 import io.github.vinceglb.filekit.PlatformFile
@@ -77,6 +73,7 @@ fun LaunchApp(currentFolder: String) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            println(e)
             // lost permissions
             AppSettings.libraryFolder = null
             AppSettings.libraryBookmark = null

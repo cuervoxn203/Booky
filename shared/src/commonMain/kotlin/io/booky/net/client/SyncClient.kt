@@ -46,6 +46,7 @@ class SyncClient(private val library: LibraryManager) {
             }
             if (response.status == HttpStatusCode.OK) Peer(ip, port, secret) else null
         } catch (e: Exception) {
+            println(e)
             null
         }
     }
@@ -80,6 +81,7 @@ class SyncClient(private val library: LibraryManager) {
         }
         true
     } catch (e: Exception) {
+        println(e)
         false
     }
 }
