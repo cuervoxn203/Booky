@@ -11,6 +11,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -34,8 +35,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -81,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import io.booky.isDesktop
 import io.booky.model.ReaderParagraph
 import io.booky.model.ReadingPosition
+import io.booky.util.pdfGestures
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -138,8 +142,30 @@ object PageViewer : BookViewer {
         }
 
         PagerNavigation(pagerState, isHovered, barsVisible, sliderLabel = { "Page ${it + 1}" }) {
-            HorizontalPager(pagerState, Modifier.fillMaxSize()) { index ->
-                PdfPage(pdf, index, Modifier.fillMaxSize(), ContentScale.Fit)
+            HorizontalPager(pagerState, Modifier.fillMaxSize(), userScrollEnabled = pdf.zoom <= 1f) { index ->
+                BoxWithConstraints(
+                    Modifier.fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.safeDrawing
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                ) {
+                    val pageWidth = maxWidth * pdf.zoom
+                    val pageHeight = maxHeight * pdf.zoom
+                    val hState = rememberScrollState()
+                    val vState = rememberScrollState()
+
+                    Box(
+                        Modifier.fillMaxSize()
+                            .pdfGestures(
+                                pdf,
+                                onPan = { hState.dispatchRawDelta(-it.x); vState.dispatchRawDelta(-it.y) },
+                                onWheel = { vState.dispatchRawDelta(it) },
+                            )
+                            .verticalScroll(vState, enabled = false)
+                            .horizontalScroll(hState, enabled = false)
+                    ) {
+                        PdfPage(pdf, index, Modifier.size(pageWidth, pageHeight), ContentScale.Fit)
+                    }
+                }
             }
         }
     }

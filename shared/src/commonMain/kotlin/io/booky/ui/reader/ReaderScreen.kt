@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -114,6 +117,12 @@ fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit
                     onNextViewer = {
                         val all = ReaderViewerType.entries
                         AppSettings.readerType = all[(viewerType.ordinal + 1) % all.size]
+                    },
+                    actions = {
+                        if (content is ReaderContent.Pdf) {
+                            IconButton(onClick = { content.zoomOut() }) { Icon(Icons.Filled.Remove, "Zoom out") }
+                            IconButton(onClick = { content.zoomIn() }) { Icon(Icons.Filled.Add, "Zoom in") }
+                        }
                     }
                 )
             }
@@ -132,13 +141,20 @@ fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit
 
 
 @Composable
-fun ReaderTopBar(title: String, viewerIcon: ImageVector, onBack: () -> Unit, onNextViewer: () -> Unit) {
+fun ReaderTopBar(
+    title: String,
+    viewerIcon: ImageVector,
+    onBack: () -> Unit,
+    onNextViewer: () -> Unit,
+    actions: @Composable () -> Unit = {}
+) {
     Surface(tonalElevation = 3.dp) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
             Text(title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            actions()
             IconButton(onClick = onNextViewer) {
                 Icon(viewerIcon, contentDescription = "Choose viewer")
             }
@@ -201,8 +217,11 @@ fun rememberContent(item: LibraryItem): ReaderContent? {
 
 @Composable
 fun PdfPage(pdf: ReaderContent.Pdf, index: Int, modifier: Modifier, contentScale: ContentScale) {
-    val bitmap by produceState<ImageBitmap?>(null, pdf, index) { value = pdf.renderPage(index) }
-    Box(modifier) {
+    BoxWithConstraints(modifier) {
+        val widthPx = ((constraints.maxWidth + 127) / 128) * 128
+        val bitmap by produceState<ImageBitmap?>(null, pdf, index, widthPx) {
+            value = pdf.renderPage(index, widthPx)
+        }
         bitmap?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = contentScale) }
     }
 }

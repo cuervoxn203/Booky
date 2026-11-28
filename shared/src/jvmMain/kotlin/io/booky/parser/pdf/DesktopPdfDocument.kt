@@ -27,10 +27,14 @@ class DesktopPdfDocument(private val doc: PDDocument) : PdfDocument {
     private val renderer = PDFRenderer(doc)
     private val mutex = Mutex() // PDFRenderer can't be used by two threads at once
 
-    override suspend fun renderPage(index: Int): ImageBitmap? = withContext(Dispatchers.IO) {
+    override suspend fun renderPage(index: Int, widthPx: Int): ImageBitmap? = withContext(Dispatchers.IO) {
         mutex.withLock {
             runCatching {
-                renderer.renderImageWithDPI(index, 130f).toComposeImageBitmap()
+                val page = doc.getPage(index)
+                val box = page.cropBox
+                val pageWidth = if (page.rotation % 180 != 0) box.height else box.width // in points
+                val scale = widthPx.coerceIn(1, 3000) / pageWidth // the 3000 cap protects memory
+                renderer.renderImage(index, scale).toComposeImageBitmap()
             }.getOrNull()
         }
     }

@@ -2,28 +2,35 @@ package io.booky.ui.reader
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -36,6 +43,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import io.booky.model.ReaderParagraph
 import io.booky.model.ReadingPosition
+import io.booky.util.pdfGestures
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -88,21 +96,33 @@ object ScrollViewer : BookViewer {
             }.filterNotNull().collect(onChange)
         }
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.widthIn(max = 720.dp)
-                .fillMaxHeight().arrowKeyScroll(listState)
+        BoxWithConstraints(
+            Modifier.fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing
-                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-            contentPadding = PaddingValues(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),   // the gap between pages
-        ) {
-            items(pdf.doc.pageCount) { index ->
-                PdfPage(
-                    pdf, index,
-                    Modifier.fillMaxWidth().aspectRatio(pdf.aspectRatios[index]),
-                    ContentScale.FillWidth
-                )
+                    .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+        ){
+            val viewport = maxWidth
+            val pageWidth = minOf(viewport, 720.dp) * pdf.zoom
+            val hState = rememberScrollState()
+
+            Box(
+                Modifier.fillMaxHeight()
+                .pdfGestures(pdf, onPan = { hState.dispatchRawDelta(-it.x); listState.dispatchRawDelta(-it.y) })
+                .horizontalScroll(hState)
+            ) {
+                // widthIn(min = viewport) keeps the pages centered while they're narrower than the window
+                Box(Modifier.widthIn(min = viewport).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.width(pageWidth).fillMaxHeight().arrowKeyScroll(listState),
+                        contentPadding = PaddingValues(vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        items(pdf.doc.pageCount) { index ->
+                            PdfPage(pdf, index, Modifier.fillMaxWidth().aspectRatio(pdf.aspectRatios[index]), ContentScale.FillWidth)
+                        }
+                    }
+                }
             }
         }
     }

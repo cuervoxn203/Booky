@@ -63,16 +63,29 @@ private class AndroidPdfDocument(fd: ParcelFileDescriptor) : PdfDocument {
 
     override val pageCount = renderer.pageCount
 
-    override val aspectRatios: List<Float> = List(pageCount) { i ->
-        runCatching { renderer.openPage(i).use { it.width.toFloat() / it.height } }
-            .getOrNull()?.takeIf { it.isFinite() && it > 0f } ?: 0.7f // fallback for broken pages
-    }
-
-    override suspend fun renderPage(index: Int): ImageBitmap? = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            runCatching { drawPage(renderer, index, 130f).asImageBitmap() }.getOrNull()
+    override val aspectRatios: List<Float> = List(renderer.pageCount) { i ->
+        val page = renderer.openPage(i)
+        page.use { page ->
+            page.width.toFloat() / page.height
         }
     }
+
+    override suspend fun renderPage(index: Int, widthPx: Int): ImageBitmap? = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            runCatching {
+                val page = renderer.openPage(index)   // PdfRenderer allows one open page at a time, the mutex covers that
+                page.use { page ->
+                    val w = widthPx.coerceIn(1, 3000)
+                    val h = (w * page.height / page.width.toFloat()).toInt().coerceAtLeast(1)
+                    val bitmap = createBitmap(w, h)
+                    bitmap.eraseColor(Color.WHITE)   // PdfRenderer draws on transparent
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bitmap.asImageBitmap()
+                }
+            }.getOrNull()
+        }
+    }
+
 
     override fun close() = renderer.close()
 }

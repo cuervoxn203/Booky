@@ -7,7 +7,7 @@ import io.github.vinceglb.filekit.PlatformFile
 interface PdfDocument {
     val pageCount: Int
     val aspectRatios: List<Float>
-    suspend fun renderPage(index: Int): ImageBitmap?
+    suspend fun renderPage(index: Int, widthPx: Int): ImageBitmap?
     fun close()
 }
 
