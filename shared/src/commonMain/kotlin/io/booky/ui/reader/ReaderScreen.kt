@@ -118,14 +118,14 @@ fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit
                 )
             }
 
-            AnimatedVisibility(
+            /*AnimatedVisibility(
                 visible = showBars,
                 modifier = Modifier.align(Alignment.BottomCenter),
                 enter = ReaderAnim.bottomEnter,
                 exit = ReaderAnim.bottomExit
             ) {
                 ReaderBottomBar(percentage)
-            }
+            }*/
         }
     }
 }

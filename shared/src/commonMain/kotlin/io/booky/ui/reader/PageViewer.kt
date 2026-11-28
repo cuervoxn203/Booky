@@ -293,7 +293,7 @@ object PageViewer : BookViewer {
             content()
             AnimatedVisibility(
                 visible = barsVisible,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp),
                 enter = ReaderAnim.bottomEnter,
                 exit = ReaderAnim.bottomExit
             ) {
