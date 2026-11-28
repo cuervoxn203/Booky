@@ -1,10 +1,6 @@
 package io.booky.ui.reader
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -50,7 +46,6 @@ import io.booky.data.JsonStorage
 import io.booky.parser.epub.EpubParser.readParagraphs
 import io.booky.model.LibraryItem
 import io.booky.model.ReaderParagraph
-import io.booky.parser.pdf.PdfEngine
 import io.booky.pdfEngine
 import io.booky.reader.ReaderViewerType
 import io.booky.util.toLocalFile
@@ -92,10 +87,15 @@ fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit
                 barsVisible = showBars)
 
             // Thin line, only while the bars are hidden
-            if (!showBars) {
+            AnimatedVisibility(
+                visible = !showBars,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = ReaderAnim.fadeEnter,
+                exit = ReaderAnim.fadeExit
+            ) {
                 LinearProgressIndicator(
                     progress = { percentage },
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(6.dp)
+                    modifier = Modifier.fillMaxWidth().height(6.dp)
                 )
             }
 
@@ -104,8 +104,8 @@ fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit
                 modifier = Modifier.align(Alignment.TopCenter)
                     .windowInsetsPadding(WindowInsets.safeDrawing
                         .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-                enter = slideInVertically { -it } + fadeIn(),
-                exit = slideOutVertically { -it } + fadeOut()
+                enter = ReaderAnim.topEnter,
+                exit = ReaderAnim.topExit
             ) {
                 ReaderTopBar(
                     title = item.displayTitle,
@@ -121,8 +121,8 @@ fun ReaderScreen(items: List<LibraryItem>, item: LibraryItem, onBack: () -> Unit
             AnimatedVisibility(
                 visible = showBars,
                 modifier = Modifier.align(Alignment.BottomCenter),
-                enter = slideInVertically { it } + fadeIn(),
-                exit = slideOutVertically { it } + fadeOut()
+                enter = ReaderAnim.bottomEnter,
+                exit = ReaderAnim.bottomExit
             ) {
                 ReaderBottomBar(percentage)
             }

@@ -1,6 +1,7 @@
 package io.booky.ui.reader
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -174,7 +175,11 @@ object PageViewer : BookViewer {
         var dragging by remember { mutableStateOf(false) }
 
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            if (dragging) {
+            AnimatedVisibility(
+                visible = dragging,
+                enter = ReaderAnim.fadeEnter,
+                exit = ReaderAnim.fadeExit
+            ){
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
@@ -251,12 +256,12 @@ object PageViewer : BookViewer {
             AnimatedVisibility(
                 visible = barsVisible,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
-                enter = fadeIn(),
-                exit = fadeOut()
+                enter = ReaderAnim.bottomEnter,
+                exit = ReaderAnim.bottomExit
             ) {
                 PageSlider(pagerState, label = sliderLabel)
             }
-            if (isDesktop) DesktopNavigation(scope, pagerState, isHovered)
+            if (isDesktop) DesktopNavigation(scope, pagerState, isHovered && !barsVisible)
         }
     }
 
@@ -296,8 +301,8 @@ object PageViewer : BookViewer {
         AnimatedVisibility(
             visible = visible,
             modifier = Modifier.align(Alignment.BottomStart),
-            enter = slideInHorizontally { -it } + fadeIn(), //Lambda receives content width
-            exit = slideOutHorizontally { -it } + fadeOut()
+            enter = slideInHorizontally(tween(ReaderAnim.MS)) { -it } + ReaderAnim.fadeEnter,
+            exit = slideOutHorizontally(tween(ReaderAnim.MS)) { -it } + ReaderAnim.fadeExit
         ){
             IconButton(
                 onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
