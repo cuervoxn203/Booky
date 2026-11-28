@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import io.booky.data.JsonStorage
 import io.booky.manager.CollectionManager
 import io.booky.manager.LibraryManager
+import io.booky.manager.NetworkManager
 import io.booky.model.LibraryItem
 import io.booky.ui.collections.CollectionsContent
 import io.booky.ui.components.AppHeader
@@ -18,12 +19,14 @@ import io.booky.ui.navigation.AppNavigation
 import io.booky.ui.navigation.Destination
 import io.booky.ui.reader.ReaderScreen
 import io.booky.ui.settings.SettingsContent
+import io.booky.ui.sync.SyncContent
 import kotlinx.coroutines.launch
 
 @Composable
 fun ScreenSelector(
     libraryManager: LibraryManager,
     collectionManager: CollectionManager,
+    networkManager: NetworkManager,
     destination: Destination,
     onDestinationChange: (Destination) -> Unit,
     ) {
@@ -43,6 +46,7 @@ fun ScreenSelector(
                         onItemClick = { selectedBook = it },
                     )
                     Destination.Settings -> SettingsContent(libraryManager.items)
+                    Destination.Sync -> SyncContent(networkManager)
                 }
             }
 

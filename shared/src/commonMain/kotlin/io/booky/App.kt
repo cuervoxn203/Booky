@@ -7,6 +7,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.tooling.preview.Preview
 import io.booky.data.AppSettings
 import io.booky.parser.pdf.PdfEngine
@@ -17,6 +18,7 @@ import io.booky.ui.setup.FolderPrompt
 
 expect val isDesktop: Boolean
 expect val pdfEngine: PdfEngine
+expect fun plainTextClipEntry(text: String): ClipEntry
 
 @Composable
 @Preview

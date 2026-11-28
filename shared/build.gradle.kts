@@ -59,6 +59,13 @@ kotlin {
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
             implementation("org.jetbrains.compose.material:material-icons-extended:1.7.3")
             implementation("io.coil-kt.coil3:coil-compose:3.6.3")
+            implementation("io.ktor:ktor-server-core:3.6.2")
+            implementation("io.ktor:ktor-server-cio:3.6.2")
+            implementation("io.ktor:ktor-server-content-negotiation:3.6.2")
+            implementation("io.ktor:ktor-serialization-kotlinx-json:3.6.2")
+            implementation("io.ktor:ktor-client-core:3.6.2")
+            implementation("io.ktor:ktor-client-cio:3.6.2")
+            implementation("io.ktor:ktor-client-content-negotiation:3.6.2")
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

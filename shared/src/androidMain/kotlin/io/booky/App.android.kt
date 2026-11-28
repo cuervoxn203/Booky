@@ -1,6 +1,8 @@
 package io.booky
 
+import android.content.ClipData
 import android.content.Context
+import androidx.compose.ui.platform.ClipEntry
 import io.booky.parser.pdf.AndroidPdf
 import io.booky.parser.pdf.PdfEngine
 
@@ -15,3 +17,5 @@ fun initAppContext(context: Context) {
 actual val isDesktop: Boolean = false
 actual val pdfEngine: PdfEngine
     get() = AndroidPdf(appContext)
+actual fun plainTextClipEntry(text: String) =
+    ClipEntry(ClipData.newPlainText("pair code", text))

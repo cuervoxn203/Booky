@@ -7,6 +7,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import io.booky.model.Book
+import io.booky.model.LibraryItem
+import io.booky.net.BookProgress
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.cacheDir
@@ -74,4 +77,9 @@ suspend fun PlatformFile.toLocalFile(cacheName: String): File {
     val local = folder / cacheName
     if (!local.exists() || local.size() != size()) copyTo(local) // copy once, reuse after
     return File(local.path)
+}
+
+
+fun LibraryItem.toProgress() = when (this) {
+    is Book -> BookProgress(id, savedPercentage, savedPosition)
 }
