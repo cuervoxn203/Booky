@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -20,27 +21,33 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -52,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
@@ -181,6 +189,7 @@ object PageViewer : BookViewer {
                 exit = ReaderAnim.fadeExit
             ){
                 Surface(
+                    modifier= Modifier.padding(12.dp),
                     shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     tonalElevation = 4.dp
@@ -192,15 +201,44 @@ object PageViewer : BookViewer {
                 }
             }
 
-            Slider(
-                value = pagerState.currentPage.toFloat(),
-                onValueChange = {
-                    dragging = true
-                    scope.launch { pagerState.scrollToPage(it.roundToInt()) }
-                },
-                onValueChangeFinished = { dragging = false },
-                valueRange = 0f..last.toFloat()
-            )
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
+                tonalElevation = 4.dp
+            ) {
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                    Slider(
+                        value = pagerState.currentPage.toFloat(),
+                        onValueChange = {
+                            dragging = true
+                            scope.launch { pagerState.scrollToPage(it.roundToInt()) }
+                        },
+                        onValueChangeFinished = { dragging = false },
+                        valueRange = 0f..last.toFloat(),
+                        modifier = Modifier.height(28.dp).padding(horizontal = 16.dp),
+                        thumb = {
+                            Box(
+                                Modifier
+                                    .size(if (dragging) 18.dp else 14.dp)
+                                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+                            )
+                        },
+                        track = { state ->
+                            val fraction = state.value / state.valueRange.endInclusive
+                            Box(
+                                Modifier.fillMaxWidth().height(4.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f))
+                            ) {
+                                Box(
+                                    Modifier.fillMaxWidth(fraction).fillMaxHeight()
+                                        .background(MaterialTheme.colorScheme.primary)
+                                )
+                            }
+                        }
+                    )
+                }
+            }
         }
     }
 
@@ -259,7 +297,7 @@ object PageViewer : BookViewer {
                 enter = ReaderAnim.bottomEnter,
                 exit = ReaderAnim.bottomExit
             ) {
-                PageSlider(pagerState, label = sliderLabel)
+                PageSlider(pagerState, label = sliderLabel, modifier = Modifier.padding(horizontal = 24.dp))
             }
             if (isDesktop) DesktopNavigation(scope, pagerState, isHovered && !barsVisible)
         }
