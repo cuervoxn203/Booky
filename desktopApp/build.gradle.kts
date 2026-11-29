@@ -13,6 +13,7 @@ dependencies {
     implementation(libs.kotlinx.coroutinesSwing)
 
     implementation(libs.compose.uiToolingPreview)
+    implementation("org.jetbrains.compose.components:components-resources:1.12.1")
 }
 
 compose.desktop {
@@ -23,6 +24,9 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "io.booky"
             packageVersion = "1.0.0"
+
+            windows { iconFile.set(project.file("icons/icon.ico")) }
+            linux   { iconFile.set(project.file("icons/icon.png")) }
         }
     }
 }
