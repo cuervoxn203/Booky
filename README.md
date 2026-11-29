@@ -1,30 +1,38 @@
-This is a Kotlin Multiplatform project targeting Android, Desktop (JVM).
+# Booky
 
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
+A personal library app for your digital books and documents. Point it at a folder, and Booky shows your books as a cover grid and lets you read them. It runs on Android and desktop.
 
-### Running the apps
+> This is my first Kotlin project and multiplatform project. There is bound to be bugs.
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
+![Library](screenshots/library.png)
 
-- Android app: `./gradlew :androidApp:assembleDebug`
-- Desktop app:
-  - Hot reload: `./gradlew :desktopApp:hotRun --auto`
-  - Standard run: `./gradlew :desktopApp:run`
+## Features
 
-### Running tests
+- Library grid with book covers, titles, authors and reading progress
+- Reads EPUB and PDF files (Possible to add support for more later)
+- Page view with a slider to jump through long books and a scroll view, both selectable in settings or during reading
+- Reading position is saved automatically in short time lapses. (Can still lose progress on crash or forceful close)
+- Edit a book's title, author and cover (Doesn't touch files!)
+- Refresh button to rescan the library folder
+- Group your files in collections inside the app
+- Sync reading progress between devices for documents/books present in both devices (needs two devices to be on the sync screen)
+- Your library data lives inside the folder you choose. If you change it, you can always come back to an earlier folder by preserving the *json* file inside the folder. *It updates on startup, if it doesn't find a book named inside the json file. It will drop the entry*
 
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
+![Reader](screenshots/reader.png)
 
-- Android tests: `./gradlew :shared:testAndroidHostTest`
-- Desktop tests: `./gradlew :shared:jvmTest`
+## Project structure
 
----
+The project uses Gradle and has three modules:
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+| Module       | What it holds                                                                 |
+|--------------|-------------------------------------------------------------------------------|
+| `shared`     | The app code. Common code lives in `commonMain`, with `jvmMain` and `androidMain` for platform-specific parts |
+| `desktopApp` | The desktop window and packaging settings                                     |
+| `androidApp` | The Android app entry point                                                   |
+
+## Usage
+
+1. Open Booky and choose the folder where your books are.
+2. Tap a book to read it. Tap the middle of the screen to show or hide the bars.
+3. Tap the sides of the page, or use the arrow keys on desktop, to turn pages.
+4. Use the slider in the bottom bar to jump to another part of the book.
