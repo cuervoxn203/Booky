@@ -42,7 +42,7 @@ Desktop:
 ./gradlew :desktopApp:run
 ```
 
-Android: open the project in Android Studio and run the `androidApp` configuration on a device or emulator.
+For Android open the project in Android Studio and run the `androidApp` configuration on a device or emulator.
 
 ### Release builds
 
