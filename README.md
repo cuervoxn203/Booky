@@ -2,7 +2,7 @@
 
 A personal library app for your digital books and documents. Point it at a folder, and Booky shows your books as a cover grid and lets you read them. It runs on Android and desktop.
 
-> This is my first Kotlin project and multiplatform project. There is bound to be bugs.
+> This is my first Kotlin project and multiplatform project. There could be bugs.
 
 ![Library](screenshots/library.png)
 
@@ -29,6 +29,40 @@ The project uses Gradle and has three modules:
 | `shared`     | The app code. Common code lives in `commonMain`, with `jvmMain` and `androidMain` for platform-specific parts |
 | `desktopApp` | The desktop window and packaging settings                                     |
 | `androidApp` | The Android app entry point                                                   |
+
+## Building
+
+You need JDK 17 or newer. For Android you also need the Android SDK. I recommend using Intellij or Android Studio. Use `gradlew.bat` instead of `./gradlew` on Windows.
+
+### Run from source
+
+Desktop:
+
+```
+./gradlew :desktopApp:run
+```
+
+Android: open the project in Android Studio and run the `androidApp` configuration on a device or emulator.
+
+### Release builds
+
+Desktop installer (`.deb` on Linux, `.msi` on Windows). It has to be built on the OS you're targeting:
+
+```
+./gradlew :desktopApp:packageDistributionForCurrentOS
+```
+
+Portable desktop folder (no Java needed, works on any Linux distro):
+
+```
+./gradlew :desktopApp:createDistributable
+```
+
+Android APK (needs to be signed before it can be installed):
+
+```
+./gradlew :androidApp:assembleRelease
+```
 
 ## Usage
 
