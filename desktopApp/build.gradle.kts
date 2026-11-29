@@ -25,7 +25,14 @@ compose.desktop {
             packageName = "io.booky"
             packageVersion = "1.0.0"
 
-            windows { iconFile.set(project.file("icons/icon.ico")) }
+            windows {
+                        iconFile.set(project.file("icons/icon.ico"))
+                        shortcut = true
+                        menu = true
+                        menuGroup = "Booky"
+                        dirChooser = true
+                        upgradeUuid = "4ec67105-d3c2-47f1-925c-e67e59b93246"
+                    }
             linux   { iconFile.set(project.file("icons/icon.png")) }
         }
     }
