@@ -18,6 +18,8 @@ A personal library app for your digital books and documents. Point it at a folde
 - Sync reading progress between devices for documents/books present in both devices (needs two devices to be on the sync screen)
 - Your library data lives inside the folder you choose. If you change it, you can always come back to an earlier folder by preserving the *json* file inside the folder. *It updates on startup, if it doesn't find a book named inside the json file. It will drop the entry*
 
+  > Be careful of windows defender. Smart App Control tends to block some java dlls.
+
 ![Reader](screenshots/reader.png)
 
 ## Project structure
